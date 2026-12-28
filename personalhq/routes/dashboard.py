@@ -1,7 +1,7 @@
 """Module defining the main dashboard view."""
 
 from datetime import timedelta
-from flask import Blueprint, render_template, redirect, url_for, current_app, flash
+from flask import Blueprint, render_template, redirect, request, url_for, current_app, flash
 from flask_login import login_required, current_user
 from personalhq.models.habits import Habit, HabitFrequency
 from personalhq.models.focussessions import FocusSession, SessionStatus
@@ -9,8 +9,9 @@ from personalhq.models.timebuckets import TimeBucket
 from personalhq.models.experiences import Experience
 from personalhq.models.bucket_experience import BucketExperience
 from personalhq.services.time_service import get_local_now, get_logical_today
-from personalhq.services.habit_service import (
-    get_habit_status, bulk_load_recent_logs, run_daily_ledger_catchup
+from personalhq.services.habit_service import current_count, get_habit_status, load_logs, load_rhythms
+from personalhq.services.today_service import (
+    get_day_size, load_usual_minutes, set_day_size, suggest, unfinished_sessions_query
 )
 from personalhq.models.dailynotes import DailyNote
 from personalhq.extensions import db
@@ -22,50 +23,59 @@ dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
 def index():
     """Renders the main command center dashboard."""
 
-    run_daily_ledger_catchup(current_user.id)
-
-    habits = Habit.query.filter_by(user_id=current_user.id, is_active=True).all()
+    habits = Habit.query.filter_by(user_id=current_user.id, is_active=True).order_by(Habit.id).all()
     today = get_logical_today(current_user)
     yesterday = today - timedelta(days=1)
-    start_of_week = today - timedelta(days=today.weekday())
     now = get_local_now()
 
-    # ── HABIT & FOCUS LOGIC ──
+    # ── HABITS ──
     habit_ids = [h.id for h in habits]
-    logs_map = bulk_load_recent_logs(current_user, habit_ids, days_back=14)
-    habit_statuses = {}
-    current_counts = {}
-    missed_yesterday = []
+    logs = load_logs(habit_ids, today - timedelta(days=7))
+    rhythms = load_rhythms(habit_ids, today)
+    habit_statuses = {h.id: get_habit_status(h, logs[h.id], today) for h in habits}
+    current_counts = {h.id: current_count(h, logs[h.id], today) for h in habits}
+    done_today = sum(1 for h in habits if today in logs[h.id])
 
-    for habit in habits:
-        hdates = logs_map.get(habit.id, {})
-        habit_statuses[habit.id] = get_habit_status(habit, hdates)
+    # Forgetting to log is not the same as not doing it, so offer yesterday while it is fresh
+    recent_days = {today - timedelta(days=2), today - timedelta(days=3)}
+    can_add_yesterday = {
+        h.id for h in habits
+        if h.frequency == HabitFrequency.DAILY and yesterday not in logs[h.id] and recent_days & logs[h.id].keys()
+    }
 
-        if habit.frequency == HabitFrequency.DAILY:
-            log = hdates.get(today)
-            current_counts[habit.id] = log.progress if log else 0
-            log_yest = hdates.get(yesterday)
-            is_yest_missed = not log_yest or log_yest.progress < habit.target_count
-
-            day_before_yest = today - timedelta(days=2)
-            log_day_before = hdates.get(day_before_yest)
-            had_streak_before = log_day_before and log_day_before.progress >= habit.target_count
-            is_today_logged = log and log.progress >= habit.target_count
-
-            # ONLY show the recovery nudge if they haven't logged today yet!
-            if is_yest_missed and had_streak_before and not is_today_logged:
-                missed_yesterday.append(habit)
-        else:
-            current_counts[habit.id] = sum(l.progress for d, l in hdates.items() if d >= start_of_week)
-
-    daily_habits = [h for h in habits if h.frequency == HabitFrequency.DAILY]
-    daily_completed = sum(1 for h in daily_habits if habit_statuses[h.id] == 'COMPLETED')
+    day_size = get_day_size(current_user, today)
 
     queued_sessions = FocusSession.query.filter(
         FocusSession.user_id == current_user.id,
         FocusSession.target_date == today,
         FocusSession.status != SessionStatus.FINISHED
     ).order_by(FocusSession.queue_order).all()
+
+    # ── WHAT TO DO NEXT ──
+    suggestions = suggest(
+        [h for h in habits if habit_statuses[h.id] == 'OPEN'],
+        queued_sessions, rhythms, load_usual_minutes(current_user, habit_ids, today),
+        day_size, now.hour * 60 + now.minute
+    )
+
+    # A session that is under way is the one thing. Until then the timer waits behind the suggestion.
+    session_running = any(s.status != SessionStatus.NOT_STARTED for s in queued_sessions)
+
+    # A lighter day only shows the sessions that are already running
+    set_aside = 0
+    if day_size != "full":
+        running = [s for s in queued_sessions if s.status != SessionStatus.NOT_STARTED]
+        set_aside = len(queued_sessions) - len(running)
+        queued_sessions = running
+
+    # ── COMING BACK ──
+    welcome_back = None
+    if current_user.away_since:
+        welcome_back = {
+            'days_away': (today - current_user.away_since).days,
+            'days_total': sum(rhythms[habit_id].total for habit_id in habit_ids),
+            'unfinished': unfinished_sessions_query(current_user.id, today).count()
+        }
 
     # ── TIME BUCKETS & URGENCY MATH ──
     time_buckets = TimeBucket.query.filter_by(user_id=current_user.id).order_by(TimeBucket.start_date.asc()).all()
@@ -138,7 +148,7 @@ def index():
         ai_chapter_empty_state = daily_note.ai_chapter_empty_state if daily_note else None
 
         if current_app.config['TEST_AI_NUDGES'] is True:
-            ai_daily_briefing = "You have a solid 90-minute Deep Work session queued today. Get that done early, but don't forget to move your body later."
+            ai_daily_briefing = "You have one session planned today. If only one thing happens, let it be that."
 
             # TASK-SPECIFIC AI MOCK DATA
             for session in queued_sessions:
@@ -149,39 +159,17 @@ def index():
                     session.ai_intention = "Deep work requires deep focus. Put your phone in another room."
             
             # Empty States (Replacing the static paragraphs)
-            ai_focus_empty_state = "Your focus queue is clear. Even a 30-minute session reading a book builds the focus muscle. Schedule one now?"
+            ai_focus_empty_state = "Nothing planned, and that is fine. Plan something if you want protected time."
             ai_habit_empty_state = "Based on your focus on deep work, adding a 'Morning Walk' habit might help you clear your mind before sessions."
             ai_chapter_empty_state = "You are currently in a heavy execution phase of life. Let's give this chapter a name to solidify that identity."
 
-            # Merged Habit Notes (Inside the card)
-            missed_ids = [h.id for h in missed_yesterday]
-            if habits:
-                for habit in habits:
-                    status_str = habit_statuses[habit.id]
-                    is_completed_today = status_str == 'COMPLETED'
-                    is_expiring = status_str == 'EXPIRING'
-                    
-                    if habit.id in missed_ids:
-                        habit.ai_insight = "You missed this yesterday. Recover your streak before logging today."
-                    elif is_completed_today:
-                        # 1. New Best Celebration
-                        if habit.streak == habit.best_streak and habit.best_streak > 1:
-                            habit.ai_insight = f"New all-time best! {habit.streak} days. You are operating at a completely new level."
-                        # 2. Slump Broken
-                        elif habit.streak == 1:
-                            habit.ai_insight = "Slump broken. Great job showing up. Let's build on this tomorrow."
-                        # 3. Milestone Celebration
-                        elif habit.streak > 0 and habit.streak % 3 == 0:
-                            habit.ai_insight = f"Momentum is building! You've hit a {habit.streak}-day streak. You are becoming the person who does this consistently."
-                        else:
-                            habit.ai_insight = "Target reached. Excellent execution today."
-                    # 4. At-Risk Warning
-                    elif is_expiring:
-                        habit.ai_insight = "Your streak is at risk today. Don't lose the momentum you've built."
-                    elif habit.streak == 0:
-                        habit.ai_insight = "Friction seems high here lately. Consider doing just 2 minutes of this today to get back on the board."
-                    else:
-                        habit.ai_insight = None
+            for habit in habits:
+                if habit_statuses[habit.id] == 'COMPLETED':
+                    habit.ai_insight = f"That makes {rhythms[habit.id].total} so far. All of them count."
+                elif habit.tiny_version:
+                    habit.ai_insight = f"If today is tight, this is enough: {habit.tiny_version}."
+                else:
+                    habit.ai_insight = None
     else:
         # Clear object-level insights for Basic tier
         for habit in habits:
@@ -200,9 +188,16 @@ def index():
         SessionStatus=SessionStatus,
         today=today,
         greeting=greeting,
-        daily_completed=daily_completed,
-        daily_total=len(daily_habits),
-        missed_yesterday=missed_yesterday[:3],
+        rhythms=rhythms,
+        habit_days=logs,
+        set_aside=set_aside,
+        session_running=session_running,
+        done_today=done_today,
+        yesterday=yesterday,
+        can_add_yesterday=can_add_yesterday,
+        day_size=day_size,
+        suggestions=suggestions,
+        welcome_back=welcome_back,
         active_bucket=active_bucket,
         bucket_progress=bucket_progress,
         time_left_str=time_left_str,
@@ -222,6 +217,15 @@ def onboarding():
         return redirect(url_for('dashboard.index'))
 
     return render_template('onboarding/index.html')
+
+@dashboard_bp.route('/day-size', methods=['POST'])
+@login_required
+def change_day_size():
+    """Sets how much today should ask for. Also closes the welcome back when it comes from there."""
+    set_day_size(current_user, request.form.get('size', ''), get_logical_today(current_user))
+    current_user.away_since = None
+    db.session.commit()
+    return redirect(url_for('dashboard.index'))
 
 @dashboard_bp.route('/toggle-end-day', methods=['POST'])
 @login_required

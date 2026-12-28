@@ -1,13 +1,12 @@
 """Module defining the API and view routes for Habits."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from flask import Blueprint, request, redirect, url_for, jsonify, flash
 from flask_login import login_required, current_user
 from personalhq.models.habits import Habit, HabitFrequency
-from personalhq.models.habit_logs import HabitLog
 from personalhq.extensions import db
 from personalhq.services.time_service import get_logical_today
-from personalhq.services.habit_service import get_habit_status_and_sync, recalculate_habit_streaks
+from personalhq.services.habit_service import describe_habit, get_or_create_log
 
 habits_api_bp = Blueprint('habits_api', __name__, url_prefix='/actions/habits')
 
@@ -21,41 +20,34 @@ def _get_date_from_request(data: dict):
             pass
     return get_logical_today(current_user)
 
-@habits_api_bp.route('/<int:habit_id>/toggle', methods=['POST'])
-@login_required
-def toggle_habit(habit_id):
+def _change_log(habit_id, change):
+    """Applies a change to one day of a habit and returns its new state."""
     habit = db.session.get(Habit, habit_id)
     if not habit or habit.user_id != current_user.id:
         return jsonify({"status": "error"}), 404
 
-    data = request.get_json() or {}
-    target_date = _get_date_from_request(data)
-
-    log = HabitLog.query.filter_by(habit_id=habit.id, completed_date=target_date).first()
-
-    if not log:
-        log = HabitLog(habit_id=habit.id, completed_date=target_date, progress=0, target_at_time=habit.target_count)
-        db.session.add(log)
-
-    if log.progress >= log.target_at_time:
-        log.progress = 0
-    else:
-        log.progress = log.target_at_time
-
+    log = get_or_create_log(habit, _get_date_from_request(request.get_json(silent=True) or {}))
+    change(log)
     db.session.commit()
-    recalculate_habit_streaks(habit)
-    status_str = get_habit_status_and_sync(habit)
-    db.session.commit()
+    return jsonify(describe_habit(habit, log))
 
-    return jsonify({
-        "status": "success",
-        "streak": habit.streak,
-        "best": habit.best_streak,
-        "habit_status": status_str,
-        "progress": log.progress,
-        "target": habit.target_count,
-        "ai_insight": habit.ai_celebration if log.progress >= habit.target_count else habit.ai_insight
-    })
+@habits_api_bp.route('/<int:habit_id>/toggle', methods=['POST'])
+@login_required
+def toggle_habit(habit_id):
+    """Marks a day as done, or clears it if it already counts as done."""
+    def change(log):
+        done = log.is_tiny or log.progress >= log.target_at_time
+        log.progress = 0 if done else log.target_at_time
+        log.is_tiny = False
+    return _change_log(habit_id, change)
+
+@habits_api_bp.route('/<int:habit_id>/tiny', methods=['POST'])
+@login_required
+def log_tiny_version(habit_id):
+    """Records the small version. It counts as showing up."""
+    def change(log):
+        log.is_tiny = True
+    return _change_log(habit_id, change)
 
 @habits_api_bp.route('/create', methods=['POST'])
 @login_required
@@ -66,11 +58,7 @@ def create_habit():
     description = request.form.get('description')
     trigger = request.form.get('trigger')
     target_count = request.form.get('target_count', 1, type=int)
-    target_count = request.form.get('target_count', 1, type=int)
-    
-    # SECURITY PATCH: Cap the streak at 10,000 (roughly 27 years)
-    raw_streak = request.form.get('initial_streak', 0, type=int)
-    initial_streak = min(raw_streak, 10000)
+    tiny_version = request.form.get('tiny_version', '').strip()
 
     if not name or not frequency_str or not icon:
         return redirect(url_for('habits_view.manage'))
@@ -104,8 +92,7 @@ def create_habit():
         icon=icon.strip(),
         frequency=frequency,
         identity_id=identity_id,
-        streak=initial_streak,
-        best_streak=initial_streak,
+        tiny_version=tiny_version or None,
         target_count=target_count,
         description=description.strip() if description else None,
         trigger=trigger.strip() if trigger else None,
@@ -114,26 +101,6 @@ def create_habit():
     )
 
     db.session.add(new_habit)
-    db.session.flush() # Get the new_habit.id without closing the transaction!
-
-    # Generate historical logs so the streak engine finds them naturally
-    if initial_streak > 0:
-        today = get_logical_today(current_user)
-        
-        for i in range(1, initial_streak + 1):
-            # Step backward by Days or Weeks depending on the frequency
-            delta = timedelta(days=i) if frequency == HabitFrequency.DAILY else timedelta(weeks=i)
-            past_date = today - delta
-            
-            backfill_log = HabitLog(
-                habit_id=new_habit.id,
-                completed_date=past_date,
-                progress=target_count,      # Instantly mark as 100% complete
-                target_at_time=target_count
-            )
-            db.session.add(backfill_log)
-
-    # Save the habit AND the backfilled logs to the database all at once
     db.session.commit()
     flash(f'Habit "{new_habit.name}" created successfully.', 'success')
     return redirect(url_for('habits_view.manage'))
@@ -168,6 +135,7 @@ def edit_habit(habit_id):
         habit.description = description if description else None
         habit.trigger = trigger if trigger else None
         habit.target_count = target_count
+        habit.tiny_version = request.form.get('tiny_version', '').strip() or None
         craving = request.form.get('craving', '').strip()
         reward = request.form.get('reward', '').strip()
         habit.craving = craving if craving else None
@@ -191,68 +159,17 @@ def delete_habit(habit_id):
 @habits_api_bp.route('/<int:habit_id>/log', methods=['POST'])
 @login_required
 def log_habit_progress(habit_id):
-    habit = db.session.get(Habit, habit_id)
-    if not habit or habit.user_id != current_user.id:
-        return jsonify({"status": "error"}), 404
-
-    data = request.get_json() or {}
-    target_date = _get_date_from_request(data)
-
-    log = HabitLog.query.filter_by(habit_id=habit.id, completed_date=target_date).first()
-
-    if not log:
-        log = HabitLog(habit_id=habit.id, completed_date=target_date, progress=0, target_at_time=habit.target_count)
-        db.session.add(log)
-
-    log.progress += 1
-    db.session.commit()
-
-    recalculate_habit_streaks(habit)
-    status_str = get_habit_status_and_sync(habit)
-    db.session.commit()
-
-    return jsonify({
-        "status": "success",
-        "streak": habit.streak,
-        "best": habit.best_streak,
-        "habit_status": status_str,
-        "progress": log.progress,
-        "target": habit.target_count,
-        "ai_insight": habit.ai_celebration if log.progress >= habit.target_count else habit.ai_insight
-    })
+    def change(log):
+        log.progress += 1
+    return _change_log(habit_id, change)
 
 @habits_api_bp.route('/<int:habit_id>/unlog', methods=['POST'])
 @login_required
 def unlog_habit_progress(habit_id):
-    habit = db.session.get(Habit, habit_id)
-    if not habit or habit.user_id != current_user.id:
-        return jsonify({"status": "error"}), 404
-
-    data = request.get_json() or {}
-    target_date = _get_date_from_request(data)
-
-    log = HabitLog.query.filter_by(habit_id=habit.id, completed_date=target_date).first()
-
-    if not log:
-        log = HabitLog(habit_id=habit.id, completed_date=target_date, progress=0, target_at_time=habit.target_count)
-        db.session.add(log)
-
-    log.progress = max(0, log.progress - 1)
-    db.session.commit()
-
-    recalculate_habit_streaks(habit)
-    status_str = get_habit_status_and_sync(habit)
-    db.session.commit()
-
-    return jsonify({
-        "status": "success",
-        "streak": habit.streak,
-        "best": habit.best_streak,
-        "habit_status": status_str,
-        "progress": log.progress,
-        "target": habit.target_count,
-        "ai_insight": habit.ai_celebration if log.progress >= habit.target_count else habit.ai_insight
-    })
+    def change(log):
+        log.progress = max(0, log.progress - 1)
+        log.is_tiny = False
+    return _change_log(habit_id, change)
 
 @habits_api_bp.route('/<int:habit_id>/archive', methods=['POST'])
 @login_required

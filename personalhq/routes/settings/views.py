@@ -37,6 +37,13 @@ def index():
             else:
                 flash('Name fields are required.', 'error')
 
+        elif action == 'update_nudge':
+            hour = request.form.get('nudge_hour', type=int)
+            current_user.nudge_hour = hour if hour is not None and 0 <= hour <= 23 else None
+            current_user.nudges_unanswered = 0
+            db.session.commit()
+            flash('Nudge saved.' if current_user.nudge_hour is not None else 'Nudge turned off.', 'success')
+
         elif action == 'change_password':
             current_password = request.form.get('current_password', '')
             new_password = request.form.get('new_password', '')

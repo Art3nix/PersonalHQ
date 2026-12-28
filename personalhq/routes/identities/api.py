@@ -20,6 +20,8 @@ from personalhq.services.ai_prompts import SYSTEM_ARCHITECT_PROMPT
 
 identities_api_bp = Blueprint('identities_api', __name__, url_prefix='/actions/identities')
 
+HABITS_PER_IDENTITY = 1  # A new system starts small. People add more once it fits.
+
 @identities_api_bp.route('/create', methods=['POST'])
 @login_required
 @requires_access_level(2)
@@ -140,7 +142,8 @@ YOU are in complete control of the system's architecture.
 
 - Generate 1-3 global Time Buckets based on the "Die With Zero" philosophy. Assign specific age ranges to these buckets based on the user's current age. Generate 2-4 compelling EXPERIENCES inside each bucket.
 - Generate 1-3 global Journals for compartmentalization. Determine how often they should be used.
-- For EACH identity provided, select an appropriate color, and generate 1-3 highly actionable Habits. Determine their frequency, target counts, and break them down using the 4 Laws of Behavior Change.
+- For EACH identity provided, select an appropriate color and generate exactly 1 Habit. The system must feel small on the first day. Determine its frequency and target count, and break it down using the 4 Laws of Behavior Change.
+- Give every habit a "tiny_version": the smallest action that still counts on a bad day, doable in under two minutes.
 
 You MUST respond with a RAW, valid JSON OBJECT using this exact structure. Do NOT include markdown blocks.
 
@@ -184,6 +187,7 @@ You MUST respond with a RAW, valid JSON OBJECT using this exact structure. Do NO
         {{
           "name": "Short, verb-driven habit (2-Minute Rule)",
           "description": "Why this proves the identity",
+          "tiny_version": "The smallest version that still counts, e.g. 'Read one page'",
           "icon": "target",
           "frequency": "Must be exactly 'daily' or 'weekly'",
           "target_count": 1, 
@@ -333,7 +337,7 @@ Use valid Lucide icon names.
                 if 'color' in id_data:
                     identity_obj.color = id_data['color']
                 
-                for habit_data in id_data.get('habits', []):
+                for habit_data in id_data.get('habits', [])[:HABITS_PER_IDENTITY]:
                     
                     # --- THE FIX: Map the AI string to the Enum ---
                     ai_habit_freq = habit_data.get('frequency', '').upper()
@@ -347,6 +351,7 @@ Use valid Lucide icon names.
                         identity_id=identity_obj.id, 
                         name=habit_data['name'],
                         description=habit_data.get('description'),
+                        tiny_version=habit_data.get('tiny_version'),
                         icon=habit_data['icon'],
                         
                         # Use the safely mapped Enum!

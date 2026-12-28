@@ -1,11 +1,12 @@
 from datetime import timedelta
 from flask import Blueprint, render_template, current_app
 from flask_login import login_required, current_user
-from personalhq.models.habits import Habit, HabitFrequency
+from personalhq.models.habits import Habit
 from personalhq.models.identities import Identity
 from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.dailynotes import DailyNote
 from personalhq.services.time_service import get_logical_today
+from personalhq.services.habit_service import showed_up
 
 identities_view_bp = Blueprint('identities_view', __name__, url_prefix='/identity')
 
@@ -22,14 +23,10 @@ def matrix():
         habit_votes = 0
         week_habit_votes = 0
 
-        # 1. Tally up Habit Votes fairly (1 Vote = 1 Successful Day)
+        # 1. Tally up Habit Votes fairly (1 Vote = 1 day they showed up)
         for habit in identity.habits:
             for log in habit.logs:
-                # Check if this specific day was a "Win"
-                is_daily_win = habit.frequency == HabitFrequency.DAILY and log.progress >= log.target_at_time
-                is_weekly_action = habit.frequency == HabitFrequency.WEEKLY and log.progress > 0
-                
-                if is_daily_win or is_weekly_action:
+                if showed_up(log):
                     habit_votes += 1
                     if log.completed_date >= start_of_week:
                         week_habit_votes += 1
@@ -80,11 +77,11 @@ def matrix():
                 for stat in identity_stats:
                     # 1. Disconnected (No habits linked)
                     if not stat['habit_count'] and not stat['focus_count']:
-                        stat['model'].ai_insight = "An identity without actions is just a wish. Attach one small daily habit to start building evidence."
+                        stat['model'].ai_insight = "Nothing is linked here yet. One small habit is enough to start."
                     
                     # 2. Slipping Alignment
                     elif stat['total_evidence'] == 0:
-                        stat['model'].ai_insight = f"Your '{stat['model'].name}' identity has been quiet lately. Do we need to schedule a small win today to get it back?"
+                        stat['model'].ai_insight = f"Your '{stat['model'].name}' identity has been quiet lately. It will be here when you want it."
                     
                     # 3. Strong Alignment
                     elif stat['total_evidence'] > 0:

@@ -219,10 +219,10 @@ def reset_session(session_id):
 @focus_api_bp.route('/carry-over', methods=['POST'])
 @login_required
 def carry_over():
-    """Moves all missed sessions from yesterday to today."""
+    """Moves unfinished sessions from the last two weeks to today."""
     count = focus_service.carry_over_sessions(current_user.id)
     return jsonify({
         "status": "success",
         "carried_over": count,
-        "message": f"Moved {count} session{'s' if count != 1 else ''} from yesterday to today."
+        "message": f"Moved {count} session{'s' if count != 1 else ''} to today."
     })

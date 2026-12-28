@@ -5,11 +5,26 @@ from flask import Blueprint, request, redirect, url_for, jsonify
 from flask_login import login_required, current_user
 from personalhq.utils.decorators import requires_access_level
 from personalhq.extensions import db
+from personalhq.services import journal_service
 from personalhq.models.journals import Journal, JournalFrequency
 from personalhq.models.journalentries import JournalEntry
 from personalhq.models.journalprompts import JournalPrompt
 
 journals_api_bp = Blueprint('journals_api', __name__, url_prefix='/actions/journals')
+
+@journals_api_bp.route('/quick', methods=['POST'])
+@login_required
+def quick_entry():
+    """Saves one line from the dashboard, without picking a journal or a prompt first."""
+    if current_user.access_level < 2:
+        return jsonify({"status": "error", "message": "Journals are part of Pro."}), 403
+
+    content = (request.get_json(silent=True) or {}).get('content', '')
+    if not content.strip():
+        return jsonify({"status": "error", "message": "Content cannot be empty."}), 400
+
+    entry = journal_service.save_quick_entry(current_user.id, content)
+    return jsonify({"status": "success", "journal": entry.journal.name}), 201
 
 @journals_api_bp.route('/<int:journal_id>/entries', methods=['POST'])
 @login_required

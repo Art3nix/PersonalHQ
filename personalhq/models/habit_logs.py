@@ -21,6 +21,7 @@ class HabitLog(db.Model):
 
     # The Ledger Data
     progress: Mapped[int] = mapped_column(default=0, nullable=False)
+    is_tiny: Mapped[bool] = mapped_column(default=False, server_default="false", nullable=False) # The small version counts as showing up
     target_at_time: Mapped[int] = mapped_column(default=1, nullable=False) # Freezes historical target
 
     # The exact timestamp the database last updated this log

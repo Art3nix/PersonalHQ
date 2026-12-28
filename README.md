@@ -22,3 +22,10 @@ Or without Docker:
 flask --app personalhq db upgrade
 flask --app personalhq run
 ```
+
+### 4. Run the tests
+```bash
+python -m pytest
+```
+They use a throwaway SQLite file. To run them on Postgres, set `TEST_DATABASE_URL` to an
+empty database. The tables in it are dropped after every test.

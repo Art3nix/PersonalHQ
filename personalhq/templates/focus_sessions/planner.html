@@ -239,10 +239,10 @@
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
-                    {% if missed_yesterday > 0 %}
-                    <button onclick="carryOver()" class="flex items-center gap-2 bg-amber-500 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-amber-600 transition-all shadow-md shadow-amber-200">
+                    {% if unfinished_count > 0 %}
+                    <button onclick="carryOver()" class="flex items-center gap-2 bg-white border border-stone-200 text-stone-600 px-4 py-2.5 rounded-xl font-bold text-sm hover:border-indigo-300 hover:text-indigo-600 transition-all shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 .49-3.33"></path></svg>
-                        Carry Over ({{ missed_yesterday }})
+                        Bring back {{ unfinished_count }} unfinished
                     </button>
                     {% endif %}
                     <button onclick="openNewSessionModal()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200">
@@ -384,8 +384,8 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     </div>
                     <div>
-                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest" title="Sessions finished in the last 7 days">7-Day Score</p>
-                        <p class="text-2xl font-black text-stone-900">{{ stats.week_completed }} <span class="text-sm text-stone-400 font-bold">/ {{ stats.week_scheduled }}</span></p>
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest" title="Sessions finished in the last 7 days">Last 7 Days</p>
+                        <p class="text-2xl font-black text-stone-900">{{ stats.week_completed }} <span class="text-sm text-stone-400 font-bold">session{{ '' if stats.week_completed == 1 else 's' }}</span></p>
                     </div>
                 </div>
                 <div class="bg-white border border-stone-100 p-6 rounded-[2rem] shadow-sm">

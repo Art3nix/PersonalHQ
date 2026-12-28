@@ -152,10 +152,10 @@
         },
         {
         "@type": "Question",
-        "name": "What happens when I break a habit streak?",
+        "name": "What happens when I miss a day, or a month?",
         "acceptedAnswer": {
             "@type": "Answer",
-            "text": "If you miss a day, your streak drops to zero. We don't use artificial streak freezes or shields. However, instead of leaving you to feel guilty, your AI coach shifts its focus to recovery. It will gently prompt you to use the 2 Minute Rule to restart your momentum the very next day."
+            "text": "Nothing resets. Kairos has no streaks. It counts the days you showed up and leaves the others alone. When you come back after a break, everything you did still counts, there is no backlog waiting, and you can start with the smallest version of one habit."
         }
         },
         {
@@ -320,28 +320,28 @@
                             iconBg: "bg-stone-50 text-stone-400",
                             text: "text-stone-700",
                             tag: "bg-stone-50 text-stone-500 border-stone-200",
-                            streak: "text-stone-500 bg-white border border-stone-200 border-dashed"
+                            rhythm: "text-stone-500 bg-white border border-stone-200 border-dashed"
                         },
                         indigo: {
                             container: "bg-indigo-50/50 border-indigo-100",
                             iconBg: "bg-indigo-600 text-white",
                             text: "text-indigo-900",
                             tag: "bg-indigo-100/50 text-indigo-600 border-indigo-200",
-                            streak: "text-indigo-700 bg-indigo-100 border border-indigo-200"
+                            rhythm: "text-indigo-700 bg-indigo-100 border border-indigo-200"
                         },
                         lime: {
                             container: "bg-lime-50/50 border-lime-100",
                             iconBg: "bg-lime-50 text-lime-600",
                             text: "text-lime-900",
                             tag: "bg-lime-50 text-lime-600 border-lime-200",
-                            streak: "text-lime-700 bg-lime-100 border border-lime-200"
+                            rhythm: "text-lime-700 bg-lime-100 border border-lime-200"
                         },
                         amber: {
                             container: "bg-amber-50/50 border-amber-100",
                             iconBg: "bg-amber-50 text-amber-600",
                             text: "text-amber-900",
                             tag: "bg-amber-50 text-amber-600 border-amber-200",
-                            streak: "text-amber-700 bg-amber-100 border border-amber-200"
+                            rhythm: "text-amber-700 bg-amber-100 border border-amber-200"
                         }
                     };
 
@@ -349,21 +349,21 @@
                         {
                             id: 1, type: 'daily', name: 'Evening Reflection', identity: 'Mindful', icon: 'book-open', theme: 'indigo',
                             completed: true, 
-                            streakPending: '1 day streak', streakCompleted: '🔥 2 day streak',
+                            rhythmPending: '11 days in the last 4 weeks', rhythmCompleted: '12 days in the last 4 weeks',
                             aiPending: "You've worked hard today. Take just a minute or two to clear your head and celebrate a win before you rest. You've earned it.",
                             aiCompleted: "Great job taking time for yourself. Going to bed with a clear mind makes all the difference for tomorrow. Sleep well!"
                         },
                         {
                             id: 2, type: 'daily', name: 'Gym', identity: 'Healthy', icon: 'dumbbell', theme: 'lime',
                             completed: false, 
-                            streakPending: '⏳ 7 days at risk', streakCompleted: '🔥 8 day streak',
-                            aiPending: "You've built such amazing momentum over the last week! Even a quick 15-minute session today keeps the fire alive. You've got this.",
-                            aiCompleted: "Way to show up! Protecting your streak on the hard days is exactly how you build lasting habits. I'm really proud of your consistency."
+                            rhythmPending: '7 days in the last 4 weeks', rhythmCompleted: '8 days in the last 4 weeks',
+                            aiPending: "It has been a while, and those 7 days still count. If today is tight, putting your gym shoes on and stretching for five minutes is enough.",
+                            aiCompleted: "You came back. That is the hard part, and it is done."
                         },
                         {
                             id: 3, type: 'weekly', name: 'Prep Smart Meal', identity: 'Healthy', icon: 'coffee', theme: 'amber',
                             completed: false, 
-                            streakPending: '🌱 Start today', streakCompleted: '🔥 1 week streak',
+                            rhythmPending: 'New', rhythmCompleted: '1 day in the last 4 weeks',
                             aiPending: "Taking a little time today to prep will make your whole week feel so much easier. Put on your favorite playlist and let's get it done!",
                             aiCompleted: "Look at that! You just gave your future self a huge gift. Having healthy choices ready to go is going to feel amazing this week."
                         }
@@ -402,7 +402,7 @@
                             filtered.forEach(habit => {
                                 const style = habit.completed ? styles[habit.theme] : styles.pending;
                                 const aiNote = habit.completed ? habit.aiCompleted : habit.aiPending;
-                                const streak = habit.completed ? habit.streakCompleted : habit.streakPending;
+                                const rhythm = habit.completed ? habit.rhythmCompleted : habit.rhythmPending;
                                 
                                 const aiIconColor = habit.completed ? "text-emerald-500" : "text-stone-400";
                                 const aiTextColor = habit.completed ? "text-emerald-700" : "text-stone-500";
@@ -420,8 +420,8 @@
                                                 </div>
                                             </div>
                                             <div class="flex items-center gap-4">
-                                                <span class="text-[11px] font-bold px-2 py-1 rounded-lg transition-colors duration-300 ${style.streak}">
-                                                    ${streak}
+                                                <span class="text-[11px] font-bold px-2 py-1 rounded-lg transition-colors duration-300 ${style.rhythm}">
+                                                    ${rhythm}
                                                 </span>
                                             </div>
                                         </div>
@@ -975,11 +975,11 @@
                 
                 <details class="group bg-stone-800/50 rounded-2xl border border-stone-700 overflow-hidden cursor-pointer shadow-sm hover:border-stone-600 transition-colors">
                     <summary class="flex justify-between items-center font-bold text-stone-100 p-6 select-none">
-                        What happens when I break a habit streak?
+                        What happens when I miss a day, or a month?
                         <i data-lucide="chevron-down" class="w-5 h-5 text-stone-400 group-open:rotate-180 transition-transform"></i>
                     </summary>
                     <div class="px-6 pb-6 text-stone-400 text-sm leading-relaxed border-t border-stone-700/50 pt-4">
-                        If you miss a day, your streak drops to zero. We don't use artificial streak freezes or shields. However, instead of leaving you to feel guilty, your AI coach shifts its focus to recovery. It will gently prompt you to use the 2 Minute Rule to restart your momentum the very next day.
+                        Nothing resets. Kairos has no streaks. It counts the days you showed up and leaves the others alone. When you come back after a break, everything you did still counts, there is no backlog waiting, and you can start with the smallest version of one habit.
                     </div>
                 </details>
 

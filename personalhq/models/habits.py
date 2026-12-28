@@ -30,8 +30,7 @@ class Habit(db.Model):  # pylint: disable=R0903; # sqlalchemy class used to only
         default=HabitFrequency.DAILY,
         nullable=False
     )
-    streak: Mapped[int] = mapped_column(default=0, server_default="0")
-    best_streak: Mapped[int] = mapped_column(default=0, server_default="0")
+    tiny_version: Mapped[str | None]   # The smallest version that still counts, e.g. "Read one page"
     description: Mapped[str | None]   # Response - what exactly you do
     trigger: Mapped[str | None]        # Cue - what triggers the habit
     craving: Mapped[str | None]        # Why it matters / motivation

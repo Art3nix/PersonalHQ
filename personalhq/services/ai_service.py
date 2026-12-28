@@ -22,6 +22,8 @@ from personalhq.models.journals import Journal
 from personalhq.models.journalentries import JournalEntry
 from personalhq.models.identities import Identity
 from personalhq.services.ai_prompts import DAILY_COACH_PROMPT
+from personalhq.services.braindump_service import split_inbox
+from personalhq.services.habit_service import get_habit_status, showed_up
 from personalhq.services.time_service import get_utc_now
 
 # --- 1. SETUP DEDICATED FILE LOGGER (ABSOLUTE PATH FIX) ---
@@ -149,22 +151,16 @@ def build_database_snapshot(user, logical_today):
     
     habit_history_text = []
     for habit in active_habits:
-        timeline = []
-        for d in past_14_dates[:-1]:
-            log = next((l for l in habit_logs if l.completed_date == d and l.habit_id == habit.id), None)
-            # Check if progress actually met the target ---
-            progress_made = getattr(log, 'progress', 0) if log else 0
-            is_completed = progress_made >= habit.target_count
-            timeline.append(f"{d.strftime('%a')}: {'✅' if is_completed else '❌'}")
-            
-        today_log = next((l for l in habit_logs if l.completed_date == logical_today and l.habit_id == habit.id), None)
-        progress = getattr(today_log, 'progress', 0) if today_log else 0
-        status_today = f"Done ({progress}/{habit.target_count})" if progress >= habit.target_count else f"Pending ({progress}/{habit.target_count})"
-        
+        logs = {l.completed_date: l for l in habit_logs if l.habit_id == habit.id and showed_up(l)}
+        # Only the days that happened. The coach cannot bring up a missed day it was never told about.
+        days = [d.strftime('%a %d') for d in past_14_dates[:-1] if d in logs]
+        status = "Done" if get_habit_status(habit, logs, logical_today) == "COMPLETED" else "Open"
+
         habit_history_text.append(
-            f"- ID {habit.id} | '{habit.name}' (Freq: {habit.frequency.name}, Target: {habit.target_count}, Trigger: '{habit.trigger}')\n"
-            f"  History: [{', '.join(timeline)}]\n"
-            f"  Today: {status_today}"
+            f"- ID {habit.id} | '{habit.name}' (Freq: {habit.frequency.name}, Target: {habit.target_count}, "
+            f"Trigger: '{habit.trigger}', Small version: '{habit.tiny_version}')\n"
+            f"  Showed up on: {', '.join(days) if days else 'nothing recent'}\n"
+            f"  Today: {status}"
         )
 
     # 3. FOCUS SESSIONS (FIXED: target_duration_minutes & SessionStatus)
@@ -178,10 +174,10 @@ def build_database_snapshot(user, logical_today):
     for d in past_14_dates[:-1]:
         day_sessions = [s for s in focus_sessions if s.target_date == d]
         if day_sessions:
-            planned_mins = sum(s.target_duration_minutes for s in day_sessions)
             actual_mins = sum(s.target_duration_minutes for s in day_sessions if s.status == SessionStatus.FINISHED)
-            focus_history_text.append(f"{d.strftime('%a')}: Planned {planned_mins}m, Done {actual_mins}m")
-            
+            if actual_mins:
+                focus_history_text.append(f"{d.strftime('%a')}: {actual_mins}m")
+
     today_focus = [s for s in focus_sessions if s.target_date == logical_today]
     today_focus_text = [
         f"- ID {s.id} | {s.target_duration_minutes}m ({'Done' if s.status == SessionStatus.FINISHED else 'Pending'})" 
@@ -201,15 +197,12 @@ def build_database_snapshot(user, logical_today):
         entry_dates = [e.created_at.strftime('%a') for e in entries if e.created_at]
         journal_history_text.append(
             f"- ID {journal.id} | '{journal.name}' (Freq: {journal.frequency.name})\n"
-            f"  Entries Last 14 Days: {', '.join(entry_dates) if entry_dates else 'None'}"
+            f"  Wrote on: {', '.join(entry_dates) if entry_dates else 'nothing recent'}"
         )
 
     # 5. BRAINDUMPS / INBOX (FIXED: processed column)
-    open_loops = BrainDump.query.filter(
-        BrainDump.user_id == user.id,
-        (BrainDump.processed.is_(False) | BrainDump.processed.is_(None))
-    ).count()
-    
+    open_loops = len(split_inbox(user.id)[0])
+
     recently_processed = BrainDump.query.filter(
         BrainDump.user_id == user.id, 
         BrainDump.processed.is_(True),
@@ -262,7 +255,7 @@ def generate_daily_context(user, logical_date_to_prep):
 {daily_data}
 
 TASK: 
-Act as a modern, collaborative performance coach. Review the user's 14-day history and generate highly targeted, practical coaching text.
+Review the days this person showed up in the last two weeks and write short, practical, kind text for today.
 
 INSTRUCTIONS:
 1. MANDATORY FIELDS: You MUST ALWAYS generate text for the global `ai_daily_briefing` and ALL `_subtitle` fields. These set the daily tone and cannot be null.
@@ -271,38 +264,37 @@ INSTRUCTIONS:
 4. HABIT ALGORITHM: Generate both `ai_insight` (Pre-action advice) and `ai_celebration` (Post-action praise) using this deterministic logic:
    - NO MAD LIBS: NEVER use formulaic, repetitive phrases like "To be 'Identity', you must do X." Do NOT put identity names in apostrophes or quotes.
    - BE CREATIVE & SPECIFIC: Make the text deeply encouraging and intimately specific to the habit's actual action (e.g., if the habit is reading, talk about pages, ideas, or expanding the mind, not just "doing the habit").
-   - If they missed yesterday: Insight warns about sliding; Celebration praises the recovery.
-   - If on a streak: Insight reminds them of momentum; Celebration hypes up the specific streak number.
-   - If at an all-time best: Insight hypes the record; Celebration focuses on the new milestone.
-   - If 0 streak: Insight pushes the 2-minute rule to just start; Celebration congratulates taking the first step.
-5. NO COMMANDING: Guide and challenge the user gently. Do not issue aggressive demands.
+   - If the habit has a small version: Insight can offer it as enough for today.
+   - If there are recent days: Insight may mention how many days they showed up, or a pattern in when it works.
+   - If there is nothing recent: Insight treats today as an ordinary day to do it. Do not mention the gap.
+   - Celebration says plainly what they did. The small version gets the same warmth as the full one.
+5. NO COMMANDING: Leave the choice with them.
 
 You MUST respond with a RAW, valid JSON OBJECT using this exact schema:
 
 {{
   "daily_note": {{
     // --- DASHBOARD (Global Coach) ---
-    "ai_daily_briefing": "[MANDATORY] Direct, supportive coaching based on their 14-day reality. Offer a collaborative game plan for today. (15-25 words)",
-    "ai_focus_empty_state": "[CONDITIONAL] Suggest scheduling a session ONLY if focus queue is empty. (Max 15 words)",
+    "ai_daily_briefing": "[MANDATORY] One warm, specific observation and at most one small suggestion for today. (15-25 words)",
+    "ai_focus_empty_state": "[CONDITIONAL] Mention that a session can be planned ONLY if focus queue is empty. (Max 15 words)",
     "ai_habit_empty_state": "[CONDITIONAL] Encourage them to cast a vote for their identity ONLY if they have zero habits. (Max 15 words)",
     "ai_chapter_empty_state": "[CONDITIONAL] Remind them to define this decade ONLY if no time buckets exist. (Max 15 words)",
 
     // --- INBOX / BRAINDUMPS ---
     "ai_inbox_subtitle": "[MANDATORY] A general observation about their current mental load. (Max 15 words)",
-    "ai_inbox_overload": "[OPTIONAL] Supportive intervention ONLY if they have >10 open loops. Otherwise null. (Max 15 words)",
+    "ai_inbox_overload": "[OPTIONAL] A light suggestion to pick just one, ONLY if they have >10 open loops. Otherwise null. (Max 15 words)",
     "ai_braindump_empty_state": "[CONDITIONAL] Acknowledge they have a clear mind ONLY if inbox is empty. (Max 15 words)",
 
     // --- DEEP WORK / PLANNER ---
     "ai_planner_subtitle": "[MANDATORY] Practical advice about today's scheduled focus workload or the value of deep work. (Max 15 words)",
-    "ai_planner_empty_state": "[CONDITIONAL] Challenge them to block out time ONLY if no sessions exist today. (Max 15 words)",
-    "ai_focus_analysis": "[OPTIONAL] Analyze their 14-day focus trend. Point out consistency or inconsistency. (Max 20 words)",
+    "ai_planner_empty_state": "[CONDITIONAL] Offer planning a short block ONLY if no sessions exist today. (Max 15 words)",
+    "ai_focus_analysis": "[OPTIONAL] Say when focus tends to work for them. (Max 20 words)",
 
     // --- HABITS ---
-    "ai_habits_subtitle": "[MANDATORY] A modern note about how their habits prove their identity. (Max 15 words)",
+    "ai_habits_subtitle": "[MANDATORY] A plain, warm note about their habits. (Max 15 words)",
     "ai_habits_empty_state": "[CONDITIONAL] Suggest lowering the friction to 2 minutes ONLY if zero habits exist. (Max 15 words)",
-    "ai_heatmap_analysis": "[OPTIONAL] Call out their 14-day record. Praise consistency or gently point out missing days. (Max 20 words)",
-    "ai_dow_analysis": "[OPTIONAL] Point out specific day-of-week patterns plainly. (Max 20 words)",
-    "ai_momentum_analysis": "[OPTIONAL] Leverage their streaks or lack thereof to encourage action today. (Max 20 words)",
+    "ai_heatmap_analysis": "[OPTIONAL] Mention something that went well in the days they showed up. (Max 20 words)",
+    "ai_dow_analysis": "[OPTIONAL] Say which days tend to work for them. (Max 20 words)",
 
     // --- IDENTITIES ---
     "ai_identity_empty_state": "[CONDITIONAL] Ask them who they want to become ONLY if no identities exist. (Max 15 words)",
@@ -316,7 +308,7 @@ You MUST respond with a RAW, valid JSON OBJECT using this exact schema:
     "ai_archive_empty_state": "[CONDITIONAL] Encourage them to log their first entry ONLY if the archive is empty. (Max 15 words)",
 
     // --- TIME BUCKETS (LIFE MAP) ---
-    "ai_map_subtitle": "[MANDATORY] A reminder about maximizing experiences before they get too old. (Max 20 words)",
+    "ai_map_subtitle": "[MANDATORY] A warm note about looking forward to the experiences on their map. (Max 20 words)",
     "ai_lifemap_empty_state": "[CONDITIONAL] Tell them to map out their decades ONLY if the map is empty. (Max 20 words)"
   }},
   
@@ -324,7 +316,7 @@ You MUST respond with a RAW, valid JSON OBJECT using this exact schema:
     // [CATEGORY CAPS]: Pick a maximum of 2 to 3 items per array below. Leave the rest out.
     "time_buckets": [ {{ "id": 123, "ai_insight": "[Item Coach] Specific coaching for this decade.", "ai_empty_state": "Max 15 words." }} ],
     "journals": [ {{ "id": 123, "ai_insight": "[Item Coach] Specific coaching for this journal." }} ],
-    "identities": [ {{ "id": 123, "ai_insight": "[Item Coach] Supportive check: Do recent actions align with this specific identity?" }} ],
+    "identities": [ {{ "id": 123, "ai_insight": "[Item Coach] Something they did recently that fits this identity." }} ],
     "focus_sessions": [ {{ "id": 123, "ai_insight": "[Item Coach] Highly specific coaching for THIS exact session.", "ai_intention": "Max 15 words." }} ],
     "habits": [ 
       {{ 
@@ -378,7 +370,6 @@ You MUST respond with a RAW, valid JSON OBJECT using this exact schema:
         daily_note.ai_habits_empty_state = note_data.get('ai_habits_empty_state')
         daily_note.ai_heatmap_analysis = note_data.get('ai_heatmap_analysis')
         daily_note.ai_dow_analysis = note_data.get('ai_dow_analysis')
-        daily_note.ai_momentum_analysis = note_data.get('ai_momentum_analysis')
         
         # Identity
         daily_note.ai_identity_empty_state = note_data.get('ai_identity_empty_state')

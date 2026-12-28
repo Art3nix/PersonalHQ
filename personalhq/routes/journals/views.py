@@ -58,24 +58,22 @@ def index():
                 if wrote_today:
                     ai_journals_subtitle = "Your mind is decluttered. You have successfully processed your thoughts today."
                 else:
-                    ai_journals_subtitle = "You haven't written today. Take 2 minutes to document what is on your mind."
+                    ai_journals_subtitle = "One line is an entry, if you feel like writing."
 
                 # 2. Individual Journal Insights
                 for journal in journals:
                     all_entries = recent_entries.get(journal.id, [])
 
                     if not all_entries:
-                        journal.ai_insight = "This space is completely empty. What is holding you back from writing your first entry here?"
+                        journal.ai_insight = "The first entry can be one line."
                     else:
                         last_entry_date = all_entries[0].created_at.date()
                         days_since_last = (today - last_entry_date).days
 
                         if days_since_last == 0:
-                            journal.ai_insight = "Entry logged today. Momentum is building."
-                        elif days_since_last <= 3:
-                            journal.ai_insight = f"Last updated {days_since_last} days ago. Keep the habit alive."
+                            journal.ai_insight = "You wrote here today."
                         else:
-                            journal.ai_insight = f"It has been {days_since_last} days since you last wrote here. Is there a lingering thought you need to get out?"
+                            journal.ai_insight = "One line about today is enough to pick this up again."
     else:
         # Clear insights for Basic tier
         for journal in journals:

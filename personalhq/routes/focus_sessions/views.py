@@ -8,6 +8,7 @@ from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.identities import Identity
 from personalhq.models.dailynotes import DailyNote
 from personalhq.services.time_service import get_logical_today
+from personalhq.services.today_service import unfinished_sessions_query
 
 focus_view_bp = Blueprint('focus_view', __name__, url_prefix='/focus-planner')
 
@@ -50,24 +51,15 @@ def planner():
     upcoming_grouped = dict(sorted(upcoming_dict.items()))
     past_grouped = dict(sorted(past_dict.items(), reverse=True))
 
-    win_rate = round((week_completed / week_scheduled * 100) if week_scheduled > 0 else 0)
-
     stats = {
         'total_hours': round(total_minutes / 60, 1),
         'week_completed': week_completed,
-        'week_scheduled': week_scheduled,
-        'win_rate': win_rate
+        'week_scheduled': week_scheduled
     }
 
     identities = Identity.query.filter_by(user_id=current_user.id).all()
 
-    # Check if there are missed sessions from yesterday for carry-over button
-    yesterday = today - timedelta(days=1)
-    missed_yesterday = FocusSession.query.filter_by(
-        user_id=current_user.id,
-        target_date=yesterday,
-        status=SessionStatus.NOT_STARTED
-    ).count()
+    unfinished_count = unfinished_sessions_query(current_user.id, today).count()
 
     # Build 14-day session history for the sidebar chart
     session_history = []
@@ -143,7 +135,7 @@ def planner():
         stats=stats,
         identities=identities,
         SessionStatus=SessionStatus,
-        missed_yesterday=missed_yesterday,
+        unfinished_count=unfinished_count,
         session_history_json=json.dumps(session_history),
         ai_planner_subtitle=ai_planner_subtitle,
         ai_empty_state=ai_empty_state,

@@ -83,14 +83,14 @@
             /* Force Edit/Delete buttons to be permanently visible */
             .group-hover\:opacity-100 { opacity: 1 !important; }
             
-            /* Stack the left side (Title) and right side (Buttons/Streaks) */
+            /* Stack the left side (Title) and right side (Buttons) */
             .habit-row-item > div > .flex.items-start.justify-between.w-full {
                 flex-direction: column !important;
                 align-items: flex-start !important;
                 gap: 1.25rem !important;
             }
             
-            /* Push all action buttons and streaks to the right side of the bottom row */
+            /* Push all action buttons to the right side of the bottom row */
             .habit-row-item > div > .flex.items-start.justify-between.w-full > .flex.items-center.gap-4:last-child {
                 width: 100% !important;
                 justify-content: flex-end !important;
@@ -180,9 +180,9 @@
             
             <header class="flex justify-between items-end mb-12">
                 <div>
-                    <h1 class="text-3xl font-extrabold text-stone-900 tracking-tight">Habit Analytics</h1>
+                    <h1 class="text-3xl font-extrabold text-stone-900 tracking-tight">Habits</h1>
                     <p class="text-sm font-medium mt-2 {% if 'Warning' in (ai_habits_subtitle|string) %}text-amber-600 font-bold{% else %}text-stone-400{% endif %}">
-                        {{ ai_habits_subtitle | default('Track your consistency and manage your routines.', true) }}
+                        {{ ai_habits_subtitle | default('The days you showed up, and room to change your mind.', true) }}
                     </p>
                 </div>
                 <!-- New Habit Button with Tier Limitation -->
@@ -217,7 +217,7 @@
                         </div>
                         <h4 class="text-base font-extrabold text-stone-900">No habits yet</h4>
                         <p class="text-sm font-medium text-stone-400 mt-1 max-w-xs mx-auto leading-relaxed">
-                            {{ ai_habits_empty_state | default('Start small. Pick one habit you want to build — daily or weekly. Consistency compounds.', true) }}
+                            {{ ai_habits_empty_state | default('Start small. Pick one habit you want to build, daily or weekly, and make it small enough for a bad day.', true) }}
                         </p>
                         <div class="mt-4 flex flex-wrap gap-2 justify-center">
                             {% for suggestion in [('Book reading', 'book-open'), ('Exercise', 'zap'), ('Meditation', 'wind'), ('Journaling', 'edit-3'), ('Cold shower', 'droplets')] %}
@@ -235,8 +235,7 @@
                         {% if habit.frequency.value == 'DAILY' %}
                         {% set theme = habit.identity.color if habit.identity and habit.identity.color else 'indigo' %}
                         {% set current_count = current_counts[habit.id] %} 
-                        {% set is_completed = current_count >= habit.target_count %}
-                        {% set status = habit_statuses[habit.id] %}
+                        {% set is_completed = habit_statuses[habit.id] == 'COMPLETED' %}
 
                         <div class="border rounded-[2rem] p-6 shadow-sm transition-all duration-300 relative group flex flex-col
                             {% if is_completed %}
@@ -262,14 +261,14 @@
                                 
                                 <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <button type="button" 
-                                            onclick="openEditHabitModal({id: {{ habit.id }}, name: '{{ habit.name | e }}', icon: '{{ habit.icon }}', freq: '{{ habit.frequency.name }}', identity: '{{ habit.identity_id or '' }}', description: '{{ habit.description | replace('\n', '\\n') | replace("'", "\\'") or '' }}', trigger: '{{ habit.trigger | replace('\n', '\\n') | replace("'", "\\'") or '' }}', craving: '{{ habit.craving | replace("'", "\\'") or '' }}', reward: '{{ habit.reward | replace("'", "\\'") or '' }}', target: {{ habit.target_count }}})"
+                                            onclick="openEditHabitModal({{ {'id': habit.id, 'name': habit.name, 'icon': habit.icon, 'freq': habit.frequency.name, 'identity': habit.identity_id, 'description': habit.description, 'trigger': habit.trigger, 'craving': habit.craving, 'reward': habit.reward, 'target': habit.target_count, 'tiny': habit.tiny_version}|tojson|forceescape }})"
                                             class="p-2 rounded-xl transition-colors {% if is_completed %}text-white hover:bg-white/20{% else %}text-stone-300 hover:bg-stone-100 hover:text-stone-600{% endif %}">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </button>
                                     <form id="archive-habit-{{ habit.id }}" action="{{ url_for('habits_api.archive_habit', habit_id=habit.id) }}" method="POST" class="inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <button type="button" 
-                                                onclick="confirmArchive('archive-habit-{{ habit.id }}', '{{ habit.name|replace("\'", "\\\'") }}')" 
+                                                onclick="confirmArchive('archive-habit-{{ habit.id }}', {{ habit.name|tojson|forceescape }})" 
                                                 class="p-2 rounded-xl transition-colors {% if is_completed %}text-white hover:bg-white/20{% else %}text-stone-300 hover:bg-indigo-50 hover:text-indigo-500{% endif %}"
                                                 title="Archive (keeps history)">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="2" ry="2"></rect><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path><path d="M10 13h4"></path></svg>
@@ -305,28 +304,16 @@
                             </div>
 
                             <div class="flex gap-5 mb-6">
-                                <div>
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">Current Streak</p>
-                                    
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-3xl font-black {% if status == 'EXPIRING' %}text-{{ theme }}-500{% elif is_completed %}text-white{% else %}text-stone-900{% endif %}">
-                                            {{ habit.streak or 0 }}
-                                        </span>
-                                        
-                                        {% if status == 'EXPIRING' and habit.streak and habit.streak > 0 %}
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-{{ theme }}-500"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                        {% elif habit.streak and habit.streak > 0 %}
-                                            <span class="text-lg {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">🔥</span>
-                                        {% else %}
-                                            <span class="text-lg opacity-50 grayscale {% if is_completed %}text-white{% else %}text-stone-400{% endif %}">🌱</span>
-                                        {% endif %}
-                                    </div>
-                                    
+                                {% set rhythm = rhythms[habit.id] %}
+                                {% for label, days in [('Past week', rhythm.week), ('4 weeks', rhythm.month), ('All time', rhythm.total)] if days %}
+                                <div class="{% if not loop.first %}border-l pl-5 {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}{% endif %}">
+                                    <p class="text-xs font-bold mb-1 {% if is_completed %}text-white/70{% else %}text-stone-500{% endif %}">{{ label }}</p>
+                                    <span class="text-3xl font-black {% if is_completed %}text-white{% else %}text-stone-900{% endif %}">{{ days }}</span>
+                                    <span class="text-xs font-bold {% if is_completed %}text-white/70{% else %}text-stone-500{% endif %}">day{{ 's' if days != 1 }}</span>
                                 </div>
-                                <div class="border-l pl-5 {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}">
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">All-Time Best</p>
-                                    <span class="text-3xl font-black {% if is_completed %}text-white/80{% else %}text-stone-400{% endif %}">{{ habit.best_streak or 0 }}</span>
-                                </div>
+                                {% else %}
+                                <p class="text-sm font-medium text-stone-500">New. The first time is the only one that matters right now.</p>
+                                {% endfor %}
                             </div>
 
                             <div class="mt-auto pt-5 border-t {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}">
@@ -366,6 +353,9 @@
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                                         </button>
                                     </div>
+                                {% endif %}
+                                {% if habit.tiny_version and not is_completed %}
+                                <button onclick="logTinyVersion({{ habit.id }})" class="w-full mt-2 py-2.5 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-colors">Small version: {{ habit.tiny_version }}</button>
                                 {% endif %}
                             </div>
 
@@ -415,8 +405,7 @@
                         {% if habit.frequency.value == 'WEEKLY' %}
                         {% set theme = habit.identity.color if habit.identity and habit.identity.color else 'indigo' %}
                         {% set current_count = current_counts[habit.id] %} 
-                        {% set is_completed = current_count >= habit.target_count %}
-                        {% set status = habit_statuses[habit.id] %}
+                        {% set is_completed = habit_statuses[habit.id] == 'COMPLETED' %}
 
                         <div class="border rounded-[2rem] p-6 shadow-sm transition-all duration-300 relative group flex flex-col
                             {% if is_completed %}
@@ -442,14 +431,14 @@
                                 
                                 <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <button type="button" 
-                                            onclick="openEditHabitModal({id: {{ habit.id }}, name: '{{ habit.name | e }}', icon: '{{ habit.icon }}', freq: '{{ habit.frequency.name }}', identity: '{{ habit.identity_id or '' }}', description: '{{ habit.description | replace('\n', '\\n') | replace("'", "\\'") or '' }}', trigger: '{{ habit.trigger | replace('\n', '\\n') | replace("'", "\\'") or '' }}', craving: '{{ habit.craving | replace("'", "\\'") or '' }}', reward: '{{ habit.reward | replace("'", "\\'") or '' }}', target: {{ habit.target_count }}})"
+                                            onclick="openEditHabitModal({{ {'id': habit.id, 'name': habit.name, 'icon': habit.icon, 'freq': habit.frequency.name, 'identity': habit.identity_id, 'description': habit.description, 'trigger': habit.trigger, 'craving': habit.craving, 'reward': habit.reward, 'target': habit.target_count, 'tiny': habit.tiny_version}|tojson|forceescape }})"
                                             class="p-2 rounded-xl transition-colors {% if is_completed %}text-white hover:bg-white/20{% else %}text-stone-300 hover:bg-stone-100 hover:text-stone-600{% endif %}">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </button>
                                     <form id="archive-habit-{{ habit.id }}" action="{{ url_for('habits_api.archive_habit', habit_id=habit.id) }}" method="POST" class="inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <button type="button" 
-                                                onclick="confirmArchive('archive-habit-{{ habit.id }}', '{{ habit.name|replace("\'", "\\\'") }}')" 
+                                                onclick="confirmArchive('archive-habit-{{ habit.id }}', {{ habit.name|tojson|forceescape }})" 
                                                 class="p-2 rounded-xl transition-colors {% if is_completed %}text-white hover:bg-white/20{% else %}text-stone-300 hover:bg-indigo-50 hover:text-indigo-500{% endif %}"
                                                 title="Archive (keeps history)">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="2" ry="2"></rect><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path><path d="M10 13h4"></path></svg>
@@ -485,28 +474,16 @@
                             </div>
 
                             <div class="flex gap-5 mb-6">
-                                <div>
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">Current Streak</p>
-                                    
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-3xl font-black {% if status == 'EXPIRING' %}text-{{ theme }}-500{% elif is_completed %}text-white{% else %}text-stone-900{% endif %}">
-                                            {{ habit.streak or 0 }}
-                                        </span>
-                                        
-                                        {% if status == 'EXPIRING' and habit.streak and habit.streak > 0 %}
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-{{ theme }}-500"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                        {% elif habit.streak and habit.streak > 0 %}
-                                            <span class="text-lg {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">🔥</span>
-                                        {% else %}
-                                            <span class="text-lg opacity-50 grayscale {% if is_completed %}text-white{% else %}text-stone-400{% endif %}">🌱</span>
-                                        {% endif %}
-                                    </div>
-                                    
+                                {% set rhythm = rhythms[habit.id] %}
+                                {% for label, days in [('Past week', rhythm.week), ('4 weeks', rhythm.month), ('All time', rhythm.total)] if days %}
+                                <div class="{% if not loop.first %}border-l pl-5 {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}{% endif %}">
+                                    <p class="text-xs font-bold mb-1 {% if is_completed %}text-white/70{% else %}text-stone-500{% endif %}">{{ label }}</p>
+                                    <span class="text-3xl font-black {% if is_completed %}text-white{% else %}text-stone-900{% endif %}">{{ days }}</span>
+                                    <span class="text-xs font-bold {% if is_completed %}text-white/70{% else %}text-stone-500{% endif %}">day{{ 's' if days != 1 }}</span>
                                 </div>
-                                <div class="border-l pl-5 {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}">
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 {% if is_completed %}text-white/60{% else %}text-stone-400{% endif %}">All-Time Best</p>
-                                    <span class="text-3xl font-black {% if is_completed %}text-white/80{% else %}text-stone-400{% endif %}">{{ habit.best_streak or 0 }}</span>
-                                </div>
+                                {% else %}
+                                <p class="text-sm font-medium text-stone-500">New. The first time is the only one that matters right now.</p>
+                                {% endfor %}
                             </div>
 
                             <div class="mt-auto pt-5 border-t {% if is_completed %}border-white/20{% else %}border-stone-100{% endif %}">
@@ -546,6 +523,9 @@
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                                         </button>
                                     </div>
+                                {% endif %}
+                                {% if habit.tiny_version and not is_completed %}
+                                <button onclick="logTinyVersion({{ habit.id }})" class="w-full mt-2 py-2.5 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-colors">Small version: {{ habit.tiny_version }}</button>
                                 {% endif %}
                             </div>
                             {% if habit.ai_insight or habit.ai_celebration %}
@@ -605,14 +585,7 @@
                             </div>
 
                             <div class="flex gap-5 mt-auto pt-4 border-t border-stone-200">
-                                <div>
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 text-stone-400">Final Streak</p>
-                                    <span class="text-xl font-black text-stone-500">{{ habit.streak or 0 }}</span>
-                                </div>
-                                <div class="border-l border-stone-200 pl-5">
-                                    <p class="text-[9px] font-bold uppercase tracking-widest mb-1 text-stone-400">All-Time Best</p>
-                                    <span class="text-xl font-black text-stone-500">{{ habit.best_streak or 0 }}</span>
-                                </div>
+                                <p class="text-sm font-medium text-stone-500">You did this on <strong class="text-stone-700">{{ rhythms[habit.id].total }}</strong> day{{ 's' if rhythms[habit.id].total != 1 }}. They stay yours.</p>
                             </div>
 
                         </div>
@@ -640,7 +613,7 @@
                         <span class="text-sm font-black text-indigo-300 mt-0.5">1</span>
                         <div>
                             <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">The One Percent Rule</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Habits are the compound interest of self-improvement. Consistency is key. Getting 1% better every day yields massive results. You do not become better overnight.</p>
+                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Habits are the compound interest of self-improvement. Small amounts add up, including the ones with gaps between them. A day off does not undo the days before it.</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
@@ -654,7 +627,7 @@
                         <span class="text-sm font-black text-indigo-300 mt-0.5">3</span>
                         <div>
                             <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">Build The System</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Winners and losers have the exact same goals. You do not rise to the level of your goals, you fall to the level of your systems. Winners win by having better systems that enforce them to work consistently. Focus on building the system that guarantees the result.</p>
+                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Winners and losers have the exact same goals. You do not rise to the level of your goals, you fall to the level of your systems. A good system is one you can come back to on an ordinary Tuesday after a bad week.</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
@@ -676,7 +649,7 @@
         </main>
         
         <aside class="w-[30%] border-l border-stone-100 bg-stone-50/20 overflow-y-auto custom-scrollbar p-10 pt-12">
-            <h3 class="text-xs font-bold text-stone-900 uppercase tracking-widest mb-8">Analytics Overview</h3>
+            <h3 class="text-xs font-bold text-stone-900 uppercase tracking-widest mb-8">The bigger picture</h3>
             
             <div class="space-y-6">
                 <div class="bg-white border border-stone-100 p-6 rounded-[2rem] shadow-xl shadow-stone-200/30 flex items-center gap-5">
@@ -684,21 +657,14 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
                     </div>
                     <div class="flex-1">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest flex items-center gap-1">
-                            Best Streak
-                            <span class="relative group/info cursor-help">
-                                <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-stone-300 text-[8px] text-stone-400 hover:bg-stone-900 hover:text-white hover:border-stone-900 transition-all">i</span>
-                                <span class="absolute left-full top-1/2 -translate-y-1/2 ml-2 w-44 bg-stone-900 text-white text-[10px] font-medium px-3 py-2 rounded-xl shadow-xl opacity-0 group-hover/info:opacity-100 pointer-events-none transition-opacity z-20 whitespace-normal leading-relaxed">Your longest consecutive streak across all active habits.</span>
-                            </span>
-                        </p>
-                        <p class="text-2xl font-black text-stone-900">{{ stats.best_streak }} <span class="text-sm text-stone-400 font-bold">days</span></p>
+                        <p class="text-xs font-bold text-stone-500">Showed up on</p>
+                        <p class="text-2xl font-black text-stone-900">{{ stats.days_shown_up }} <span class="text-sm text-stone-500 font-bold">of the last 28 days</span></p>
                     </div>
                 </div>
 
                 <div class="bg-white border border-stone-100 p-6 rounded-[2rem] shadow-xl shadow-stone-200/30 flex flex-col justify-center">
                     <div class="flex justify-between items-end mb-4">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">30-Day Activity</p>
-                        <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">Consistency</p>
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Last 30 days</p>
                     </div>
                     
                     <div class="grid gap-1 w-full max-w-[200px] mx-auto relative" style="grid-template-columns: repeat(10, 1fr);" id="heatmap-grid">
@@ -736,8 +702,7 @@
 
                 <div class="bg-white border border-stone-100 p-6 rounded-[2rem] shadow-xl shadow-stone-200/30">
                     <div class="mb-4">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Performance</p>
-                        <h3 class="text-sm font-bold text-stone-900">Consistency by Day</h3>
+                        <h3 class="text-sm font-bold text-stone-900">Days that tend to work for you</h3>
                     </div>
                     <div class="relative h-40 w-full">
                         <canvas id="dowChart" data-chart="{{ dow_counts | safe }}"></canvas>
@@ -746,22 +711,6 @@
                     <div class="mt-5 pt-4 border-t border-stone-100/60 flex items-start gap-2.5">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 mt-[2px] shrink-0 opacity-80"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                         <p class="text-[11px] font-medium text-stone-500 leading-relaxed">{{ ai_dow_analysis }}</p>
-                    </div>
-                    {% endif %}
-                </div>
-
-                <div class="bg-white border border-stone-100 p-6 rounded-[2rem] shadow-xl shadow-stone-200/30">
-                    <div class="mb-4">
-                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Growth</p>
-                        <h3 class="text-sm font-bold text-stone-900">4-Week Momentum</h3>
-                    </div>
-                    <div class="relative h-40 w-full">
-                        <canvas id="momentumChart" data-chart="{{ weekly_trend | safe }}"></canvas>
-                    </div>
-                    {% if ai_momentum_analysis %}
-                    <div class="mt-5 pt-4 border-t border-stone-100/60 flex items-start gap-2.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 mt-[2px] shrink-0 opacity-80"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                        <p class="text-[11px] font-medium text-stone-500 leading-relaxed">{{ ai_momentum_analysis }}</p>
                     </div>
                     {% endif %}
                 </div>
@@ -809,9 +758,17 @@
                 </div>
 
                 <div>
+                    <label for="new-tiny" class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">
+                        Small version <span class="text-stone-400 font-normal normal-case">- Optional</span>
+                    </label>
+                    <input type="text" name="tiny_version" id="new-tiny" maxlength="150" placeholder="One page. Two minutes. Shoes on." class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 outline-none font-medium">
+                    <p class="text-xs font-medium text-stone-500 mt-2">What still counts on a bad day. It counts just as much.</p>
+                </div>
+
+                <div>
                     <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Target Count</label>
                     <div class="flex items-center bg-stone-50 border border-stone-200 rounded-xl focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200 transition-all overflow-hidden">
-                        <input type="number" name="target_count" id="edit-target-count" value="1" min="1" max="99" required 
+                        <input type="number" name="target_count" id="new-target-count" value="1" min="1" max="99" required 
                                 class="w-full bg-transparent py-3 pl-4 pr-2 text-sm outline-none font-medium text-stone-900 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                         <div class="bg-transparent pr-4 whitespace-nowrap shrink-0 pointer-events-none">
                             <span class="text-xs font-bold text-stone-400">times per cycle</span>
@@ -878,16 +835,6 @@
                     </div>
                 </details>
 
-                <div>
-                    <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">
-                        Current Streak <span class="text-stone-400 font-normal normal-case">- Optional</span>
-                    </label>
-                    <p class="text-[10px] font-medium text-stone-500 mb-2 leading-snug">
-                        Coming from another app? Enter your active streak to keep your momentum. We will automatically backfill your history.
-                    </p>
-                    <input type="number" name="initial_streak" min="0" max="10000" value="0" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 outline-none font-medium">
-                </div>
-                
                 <div class="pt-6 mt-auto">
                     <button type="submit" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200">Save Habit</button>
                 </div>
@@ -1015,6 +962,14 @@
                             <div class="text-center py-3 border border-stone-200 rounded-xl text-sm font-bold text-stone-500 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-colors">Weekly</div>
                         </label>
                     </div>
+                </div>
+
+                <div>
+                    <label for="edit-tiny" class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">
+                        Small version <span class="text-stone-400 font-normal normal-case">- Optional</span>
+                    </label>
+                    <input type="text" name="tiny_version" id="edit-tiny" maxlength="150" placeholder="One page. Two minutes. Shoes on." class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 outline-none font-medium">
+                    <p class="text-xs font-medium text-stone-500 mt-2">What still counts on a bad day. It counts just as much.</p>
                 </div>
 
                 <div>
@@ -1188,12 +1143,10 @@
 
         // Keep track of chart instances so we can destroy them before redrawing
         let myDowChart = null;
-        let myMomentumChart = null;
 
         function initCharts() {
             // Destroy existing charts if they exist to prevent hover glitches
             if (myDowChart) myDowChart.destroy();
-            if (myMomentumChart) myMomentumChart.destroy();
 
             // 1. Day of Week Bar Chart
             const dowCanvas = document.getElementById('dowChart');
@@ -1224,40 +1177,6 @@
                 });
             }
 
-            // 2. Momentum Line Chart
-            const momentumCanvas = document.getElementById('momentumChart');
-            if (momentumCanvas) {
-                const momentumData = JSON.parse(momentumCanvas.dataset.chart);
-                myMomentumChart = new Chart(momentumCanvas.getContext('2d'), {
-                    type: 'line',
-                    data: {
-                        labels: ['3 Wks Ago', '2 Wks Ago', 'Last Week', 'This Week'],
-                        datasets: [{
-                            label: 'Total Completions',
-                            data: momentumData,
-                            borderColor: '#4f46e5',
-                            backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                            borderWidth: 3,
-                            tension: 0.4,
-                            fill: true,
-                            pointBackgroundColor: '#ffffff',
-                            pointBorderColor: '#4f46e5',
-                            pointBorderWidth: 2,
-                            pointRadius: 4,
-                            pointHoverRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            y: { beginAtZero: true, grid: { color: '#f5f5f4' }, border: { display: false } },
-                            x: { grid: { display: false }, border: { display: false } }
-                        }
-                    }
-                });
-            }
         }
 
         // Run it immediately on page load
@@ -1286,7 +1205,6 @@
 
             // 2. Destroy charts
             if (myDowChart) { myDowChart.destroy(); myDowChart = null; }
-            if (myMomentumChart) { myMomentumChart.destroy(); myMomentumChart = null; }
             
             // 3. Fetch fresh HTML
             const pageRes = await fetch(window.location.href.split('?')[0] + '?t=' + new Date().getTime());
@@ -1317,8 +1235,19 @@
             });
             const data = await res.json();
             if (data.status === 'success') {
-                showToast(data.progress >= data.target ? '✓ Habit completed!' : 'Habit unchecked.', 'success');
+                showToast(data.habit_status === 'COMPLETED' ? `Done. That makes ${data.rhythm.total} day${data.rhythm.total === 1 ? '' : 's'} so far.` : 'Cleared for today.', 'success');
             }
+            await refreshDashboardUI();
+        }
+
+        async function logTinyVersion(habitId) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const res = await fetch(`/actions/habits/${habitId}/tiny`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({})
+            });
+            if (res.ok) showToast('The small version counts.', 'success');
             await refreshDashboardUI();
         }
 
@@ -1353,12 +1282,13 @@
             // SAFETY CHECK: Only set identity if the user has access and the dropdown exists
             const identityInput = document.getElementById('edit-identity-input');
             if (identityInput) {
-                identityInput.value = data.identity;
+                identityInput.value = data.identity || '';
             }
 
             document.getElementById('edit-description').value = data.description || '';
             document.getElementById('edit-trigger').value = data.trigger || '';
             document.getElementById('edit-target-count').value = data.target || 1;
+            document.getElementById('edit-tiny').value = data.tiny || '';
             
             const editCraving = document.getElementById('edit-craving');
             const editReward = document.getElementById('edit-reward');

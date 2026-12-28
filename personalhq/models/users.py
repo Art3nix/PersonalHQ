@@ -3,6 +3,7 @@
 from datetime import datetime, date
 
 from flask_login import UserMixin
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from personalhq.models.subscriptions import SubscriptionStatus
@@ -27,6 +28,15 @@ class User(UserMixin, db.Model):
     day_reset_hour: Mapped[int] = mapped_column(default=3, server_default="3")
     # Tracks if the user manually ended their day early
     day_closed_on: Mapped[date | None] = mapped_column(nullable=True)
+    # How much the user wants from today: full, light or rest. Only valid on day_size_on.
+    day_size: Mapped[str] = mapped_column(String(10), default="full", server_default="full")
+    day_size_on: Mapped[date | None]
+    last_active_on: Mapped[date | None]
+    # The last day before a longer gap. Cleared once the welcome back is dismissed.
+    away_since: Mapped[date | None]
+    # Local hour for the optional email nudge. None means off.
+    nudge_hour: Mapped[int | None]
+    nudges_unanswered: Mapped[int] = mapped_column(default=0, server_default="0")
 
     subscriptions = relationship("Subscription",
         back_populates="user",

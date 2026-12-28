@@ -11,6 +11,9 @@ from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.experiences import Experience
 from personalhq.models.bucket_experience import BucketExperience
 from personalhq.models.journalentries import JournalEntry
+from personalhq.models.journals import Journal
+from personalhq.models.timebuckets import TimeBucket
+from personalhq.services.time_service import get_logical_today, get_utc_now
 
 braindumps_api_bp = Blueprint('braindumps_api', __name__, url_prefix='/actions/braindumps')
 
@@ -60,6 +63,29 @@ def delete_dump(dump_id):
 
     return redirect(url_for('braindumps_view.index'))
 
+@braindumps_api_bp.route('/<int:dump_id>/done', methods=['POST'])
+@login_required
+def finish_dump(dump_id):
+    """Marks a thought as dealt with. It does not have to become anything else first."""
+    dump = db.session.get(BrainDump, dump_id)
+    if dump and dump.user_id == current_user.id:
+        dump.processed = True
+        db.session.commit()
+        flash('Done.', 'success')
+
+    return redirect(url_for('braindumps_view.index'))
+
+@braindumps_api_bp.route('/<int:dump_id>/keep', methods=['POST'])
+@login_required
+def keep_dump(dump_id):
+    """Brings a faded thought back to the top of the inbox."""
+    dump = db.session.get(BrainDump, dump_id)
+    if dump and dump.user_id == current_user.id:
+        dump.kept_at = get_utc_now()
+        db.session.commit()
+
+    return redirect(url_for('braindumps_view.index'))
+
 @braindumps_api_bp.route('/<int:dump_id>/convert', methods=['POST'])
 @login_required
 def convert_dump(dump_id):
@@ -84,7 +110,7 @@ def convert_dump(dump_id):
         duration = request.form.get('target_duration_minutes', type=int)
 
         # Default to today if no date provided
-        target_date = datetime.strptime(target_date_str, '%Y-%m-%d').date() if target_date_str else datetime.today().date()
+        target_date = datetime.strptime(target_date_str, '%Y-%m-%d').date() if target_date_str else get_logical_today(current_user)
 
         # Calculate queue order
         max_order = db.session.query(func.max(FocusSession.queue_order)).filter_by(
@@ -112,10 +138,11 @@ def convert_dump(dump_id):
         db.session.add(new_session)
 
     elif convert_type == 'experience':
-        bucket_id = request.form.get('bucket_id')
+        bucket_id = request.form.get('bucket_id', type=int)
         details = request.form.get('details')
 
-        if not bucket_id:
+        bucket = db.session.get(TimeBucket, bucket_id) if bucket_id else None
+        if not bucket or bucket.user_id != current_user.id:
             return redirect(url_for('braindumps_view.index'))
 
         # Experience does not use user_id
@@ -127,21 +154,22 @@ def convert_dump(dump_id):
         db.session.flush()
 
         link = BucketExperience(
-            bucket_id=int(bucket_id),
+            bucket_id=bucket.id,
             experience_id=new_exp.id
         )
         db.session.add(link)
 
     elif convert_type == 'journal':
-        journal_id = request.form.get('journal_id')
+        journal_id = request.form.get('journal_id', type=int)
         content = request.form.get('journal_content')
         
-        if journal_id and content:
-            new_entry = JournalEntry(
-                journal_id=int(journal_id),
-                content=content.strip()
-            )
-            db.session.add(new_entry)
+        journal = db.session.get(Journal, journal_id) if journal_id else None
+        # Without a journal there is nowhere to put it, so the thought stays in the inbox
+        if not journal or journal.user_id != current_user.id or not content:
+            flash('Pick a journal first.', 'error')
+            return redirect(url_for('braindumps_view.index'))
+
+        db.session.add(JournalEntry(journal_id=journal.id, content=content.strip()))
 
     # Clear it from the Inbox
     db.session.delete(dump)
