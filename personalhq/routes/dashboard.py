@@ -3,7 +3,7 @@
 from datetime import timedelta
 from flask import Blueprint, render_template, redirect, request, url_for, current_app, flash
 from flask_login import login_required, current_user
-from personalhq.models.habits import Habit, HabitFrequency
+from personalhq.models.habits import Habit
 from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.timebuckets import TimeBucket
 from personalhq.models.experiences import Experience
@@ -11,7 +11,7 @@ from personalhq.models.bucket_experience import BucketExperience
 from personalhq.services.time_service import get_local_now, get_logical_today
 from personalhq.services.habit_service import current_count, get_habit_status, load_logs, load_rhythms
 from personalhq.services.today_service import (
-    get_day_size, load_usual_minutes, set_day_size, suggest, unfinished_sessions_query
+    find_paused, get_day_size, load_usual_minutes, set_day_size, suggest, unfinished_sessions_query
 )
 from personalhq.models.dailynotes import DailyNote
 from personalhq.extensions import db
@@ -36,12 +36,8 @@ def index():
     current_counts = {h.id: current_count(h, logs[h.id], today) for h in habits}
     done_today = sum(1 for h in habits if today in logs[h.id])
 
-    # Forgetting to log is not the same as not doing it, so offer yesterday while it is fresh
-    recent_days = {today - timedelta(days=2), today - timedelta(days=3)}
-    can_add_yesterday = {
-        h.id for h in habits
-        if h.frequency == HabitFrequency.DAILY and yesterday not in logs[h.id] and recent_days & logs[h.id].keys()
-    }
+    # Forgetting to log is not the same as not doing it, so these also get "Did it yesterday"
+    paused = find_paused(habits, logs, today)
 
     day_size = get_day_size(current_user, today)
 
@@ -54,7 +50,7 @@ def index():
     # ── WHAT TO DO NEXT ──
     suggestions = suggest(
         [h for h in habits if habit_statuses[h.id] == 'OPEN'],
-        queued_sessions, rhythms, load_usual_minutes(current_user, habit_ids, today),
+        queued_sessions, rhythms, load_usual_minutes(current_user, habit_ids, today), paused,
         day_size, now.hour * 60 + now.minute
     )
 
@@ -194,7 +190,7 @@ def index():
         session_running=session_running,
         done_today=done_today,
         yesterday=yesterday,
-        can_add_yesterday=can_add_yesterday,
+        can_add_yesterday=paused,
         day_size=day_size,
         suggestions=suggestions,
         welcome_back=welcome_back,

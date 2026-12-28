@@ -38,6 +38,8 @@ def build_nudge(user, suggestion, is_last: bool) -> Message:
     """Writes the email."""
     tiny = suggestion.habit.tiny_version if suggestion.habit else None
     lines = [f"Hi {user.first_name},", "", f"One small thing for today: {suggestion.title}."]
+    if suggestion.habit and suggestion.habit.trigger:
+        lines.append(f"Your cue: {suggestion.habit.trigger}")
     if tiny:
         lines.append(f"On a tight day, this counts too: {tiny}.")
     lines += ["", "Nothing has piled up, and nothing needs catching up on."]

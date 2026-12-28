@@ -59,6 +59,14 @@ def test_small_version_completes_the_day(user, make_habit, login):
     assert (data["habit_status"], data["is_tiny"], data["rhythm"]["total"]) == ("OPEN", False, 0)
 
 
+def test_doing_a_habit_names_the_identity_it_votes_for(user, make_habit, login):
+    identity = models.Identity(user_id=user.id, name="Reader", color="indigo")
+    db.session.add(identity)
+    db.session.flush()
+    habit = make_habit(user, identity_id=identity.id)
+    assert login(user).post(f"/actions/habits/{habit.id}/tiny", json={}).get_json()["identity"] == "Reader"
+
+
 def test_part_of_the_target_is_a_day_shown_up(user, make_habit, login):
     habit = make_habit(user, target=6)
     data = login(user).post(f"/actions/habits/{habit.id}/log", json={}).get_json()

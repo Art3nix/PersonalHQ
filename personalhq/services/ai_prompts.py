@@ -13,7 +13,8 @@ CORE SYSTEM PHILOSOPHIES:
 - Identity > Outcomes: Every checked habit is a vote for the new identity.
 - The 4 Laws: Make it Obvious, Attractive, Easy, and Satisfying.
 - The small version counts in full. One page is reading.
-- Gaps are normal. Coming back is the skill, and missed days are never mentioned.
+- Habit stacking: tie a habit to its cue. If a habit has a trigger, build on that one.
+- Never miss twice, applied kindly: returning soon matters more than not stopping. Suggest the return, and never mention the missed days.
 
 2. DEEP WORK (The Cognitive Cure)
 - Attention Residue: Switching tasks destroys cognitive performance.

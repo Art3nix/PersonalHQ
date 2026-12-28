@@ -135,5 +135,6 @@ def describe_habit(habit, log) -> dict:
         "is_tiny": log.is_tiny,
         "target": habit.target_count,
         "rhythm": load_rhythms([habit.id], today)[habit.id].to_dict(),
+        "identity": habit.identity.name if habit.identity else None,
         "ai_insight": habit.ai_celebration if status == "COMPLETED" else habit.ai_insight
     }

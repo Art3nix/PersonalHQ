@@ -134,6 +134,15 @@ def test_suggestions_are_few_and_shrink_with_the_day(user, make_habit):
     assert suggest_for(user, 600) == []
 
 
+def test_a_habit_paused_a_few_days_ago_comes_first(user, make_habit):
+    make_habit(user, name="Steady", days_ago=range(1, 20))
+    make_habit(user, name="Paused", days_ago=[2, 3])
+    make_habit(user, name="Long gone", days_ago=[9])
+    suggestions = suggest_for(user, 600)
+    assert [s.title for s in suggestions] == ["Paused", "Steady", "Long gone"]
+    assert "a few days ago" in suggestions[0].reason
+
+
 def test_finished_things_are_not_suggested(user, make_habit):
     make_habit(user, days_ago=[0])
     make_session(user, status=SessionStatus.FINISHED)
@@ -144,7 +153,7 @@ def test_finished_things_are_not_suggested(user, make_habit):
 
 @pytest.fixture
 def nudged(user, make_habit):
-    make_habit(user, tiny_version="One page")
+    make_habit(user, tiny_version="One page", trigger="After coffee")
     user.nudge_hour = 9
     user.last_active_on = get_logical_today(user) - timedelta(days=1)
     db.session.commit()
@@ -157,7 +166,7 @@ NINE = datetime(2026, 3, 10, 9, 0)
 def test_nudge_has_one_suggestion_and_the_small_version(nudged):
     with mail.record_messages() as sent:
         assert send_nudge_if_due(nudged, NINE)
-    assert "Read" in sent[0].body and "One page" in sent[0].body
+    assert "Read" in sent[0].body and "One page" in sent[0].body and "After coffee" in sent[0].body
 
 
 def test_nudge_backs_off_and_starts_again_after_a_visit(nudged):

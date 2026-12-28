@@ -274,6 +274,9 @@
                         <div class="next-card {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
                             <p class="text-xs font-bold text-stone-500">{{ item.reason }}</p>
                             <h3 class="mt-2 text-3xl font-extrabold text-stone-900 tracking-tight">{{ item.title }}</h3>
+                            {% if item.habit and item.habit.trigger %}
+                            <p class="mt-2 text-sm font-medium text-stone-500">Your cue: {{ item.habit.trigger }}</p>
+                            {% endif %}
                             {% if item.habit and item.habit.tiny_version %}
                             <p class="mt-2 text-sm font-medium text-stone-500">Small version: {{ item.habit.tiny_version }}</p>
                             {% endif %}
@@ -868,7 +871,8 @@
             card.classList.add('hidden');
             const hasMore = nextCards.some(c => c.dataset.done !== '1');
             document.getElementById('next-done-title').innerText = data.is_tiny ? 'The small version counts.' : 'Done.';
-            document.getElementById('next-done-text').innerText = `That makes ${data.rhythm.total} day${data.rhythm.total === 1 ? '' : 's'} so far. This can be enough for today.`;
+            const vote = data.identity ? `One vote for ${data.identity}. ` : '';
+            document.getElementById('next-done-text').innerText = `${vote}That makes ${data.rhythm.total} day${data.rhythm.total === 1 ? '' : 's'} so far. This can be enough for today.`;
             document.getElementById('next-more').classList.toggle('hidden', !hasMore);
             document.getElementById('next-done').classList.remove('hidden');
         }

@@ -8,7 +8,7 @@ from datetime import timedelta, timezone
 from personalhq.extensions import db
 from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.habit_logs import HabitLog
-from personalhq.models.habits import Habit
+from personalhq.models.habits import Habit, HabitFrequency
 from personalhq.services.habit_service import (
     RHYTHM_DAYS, get_habit_status, load_logs, load_rhythms, shown_up_filter
 )
@@ -108,10 +108,23 @@ def load_usual_minutes(user, habit_ids: list, today) -> dict:
     return {habit_id: minute for habit_id, minute in usual.items() if minute is not None}
 
 
-def suggest(habits: list, sessions: list, rhythms: dict, usual: dict, day_size: str, minute_now: int) -> list:
+def find_paused(habits: list, logs: dict, today) -> set:
+    """Daily habits done two or three days ago, but not since.
+
+    "Never miss twice" from Atomic Habits: the first days of a gap are the easiest time to return.
+    """
+    paused = set()
+    for habit in habits:
+        days = [day for day in logs[habit.id] if day <= today]
+        if habit.frequency == HabitFrequency.DAILY and days and 2 <= (today - max(days)).days <= 3:
+            paused.add(habit.id)
+    return paused
+
+
+def suggest(habits: list, sessions: list, rhythms: dict, usual: dict, paused: set, day_size: str, minute_now: int) -> list:
     """Orders what is still open into at most three suggestions, best first.
 
-    habits and sessions are the ones still open today.
+    habits and sessions are the ones still open today. paused comes from find_paused().
     """
     if day_size == "rest":
         return []
@@ -127,7 +140,7 @@ def suggest(habits: list, sessions: list, rhythms: dict, usual: dict, day_size: 
     for habit in habits:
         (now if habit.id in usual and minutes_away(habit) <= 90 else later).append(habit)
     now.sort(key=minutes_away)
-    later.sort(key=lambda h: (-rhythms[h.id].month, -rhythms[h.id].total, h.id))
+    later.sort(key=lambda h: (h.id not in paused, -rhythms[h.id].month, -rhythms[h.id].total, h.id))
 
     suggestions = [Suggestion(s.name, "You already started this.", session=s) for s in running]
     suggestions += [Suggestion(h.name, "You usually do this around now.", habit=h) for h in now]
@@ -135,7 +148,9 @@ def suggest(habits: list, sessions: list, rhythms: dict, usual: dict, day_size: 
         suggestions += [Suggestion(s.name, "You planned this for today.", session=s) for s in planned]
     for habit in later:
         rhythm = rhythms[habit.id]
-        if rhythm.month:
+        if habit.id in paused:
+            reason = "You did this a few days ago. Today is a good day to pick it up again."
+        elif rhythm.month:
             reason = "One of the things you come back to most."
         elif rhythm.total:
             reason = f"You have done this {rhythm.total} time{'s' if rhythm.total != 1 else ''}. It is still yours."
@@ -158,6 +173,6 @@ def suggest_for(user, minute_now: int) -> list:
     ).order_by(FocusSession.queue_order).all()
     return suggest(
         [h for h in habits if get_habit_status(h, logs[h.id], today) == "OPEN"],
-        sessions, load_rhythms(ids, today), load_usual_minutes(user, ids, today),
+        sessions, load_rhythms(ids, today), load_usual_minutes(user, ids, today), find_paused(habits, logs, today),
         get_day_size(user, today), minute_now
     )

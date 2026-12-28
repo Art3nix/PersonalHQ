@@ -199,7 +199,7 @@
 
                 {% if faded %}
                 <details class="border border-stone-100 rounded-2xl bg-stone-50/50">
-                    <summary class="p-5 cursor-pointer text-sm font-bold text-stone-500 hover:text-stone-900">{{ faded|length }} older thought{{ 's' if faded|length != 1 }}, out of the way</summary>
+                    <summary class="p-5 cursor-pointer text-sm font-bold text-stone-500 hover:text-stone-900">Someday: {{ faded|length }} older thought{{ 's' if faded|length != 1 }}</summary>
                     <div class="px-5 pb-5">
                         <p class="text-sm font-medium text-stone-500 mb-4">Thoughts step aside after {{ fade_days }} days. Nothing is deleted, and nothing here is waiting for you.</p>
                         <ul class="divide-y divide-stone-100">
