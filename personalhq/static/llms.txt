@@ -1,5 +1,16 @@
 # Kairos
 
-> A unified workspace connecting daily habits, deep focus, and self-reflection.
+> A habit tracker, focus timer, inbox and journal in one web app, made for people who are not consistent every day. There are no streaks: it counts the days you showed up and leaves the others alone.
 
-Kairos is a privacy-first personal productivity system. It replaces fragmented tools by integrating an adaptive habit tracker, a deep work timer, and an AES-encrypted private journal into one environment. It utilizes a framework based on mapping decade-long goals to daily, identity-based actions.
+- Habits: each one can have a small version that counts as showing up.
+- Deep Work: a timer that starts with one tap. Work done without it can be added afterwards.
+- Inbox: one line per thought. Thoughts nobody touches for two weeks step aside.
+- Journals and Time Buckets (Pro): encrypted entries, and plans placed in the years they fit.
+- The ideas come from Atomic Habits, Deep Work, Getting Things Done and Die With Zero. Kairos is not affiliated with their authors.
+- Pricing: free for three habits. Paid plans are not open yet and have a waitlist.
+
+## Pages
+
+- [Home](https://meetkairos.app/): what it does, pricing and questions
+- [Privacy](https://meetkairos.app/privacy)
+- [Terms](https://meetkairos.app/terms)

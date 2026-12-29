@@ -1,0 +1,79 @@
+{# The pages anyone can open: landing page, terms, privacy. No app scripts, and they are the ones search engines index. #}
+{% from "components/logo.html" import logo %}
+{% set site = 'https://meetkairos.app' %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{% block title %}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{% endblock %}">
+    <link rel="canonical" href="{{ site }}{{ request.path }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kairos">
+    <meta property="og:url" content="{{ site }}{{ request.path }}">
+    <meta property="og:title" content="{{ self.title() }}">
+    <meta property="og:description" content="{{ self.description() }}">
+    <meta property="og:image" content="{{ site }}/static/img/og-kairos.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Kairos. A habit tracker, focus timer and journal without streaks.">
+    <meta name="twitter:card" content="summary_large_image">
+
+    {% include "components/head_assets.html" %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col">
+    <a href="#content" class="skip-link">Skip to content</a>
+
+    <header class="bg-brand-900 text-stone-50">
+        <div class="mx-auto flex max-w-7xl items-center gap-2 px-5 py-4 sm:gap-6 sm:px-8 lg:px-12">
+            <a href="/" class="mr-auto flex min-h-[44px] items-center gap-3" aria-label="Kairos home page">{{ logo(on_dark=true) }}</a>
+            <nav aria-label="Main" class="flex items-center gap-2 text-sm sm:gap-6">
+                {% set nav_link = 'min-h-[44px] items-center text-stone-300 hover:text-white' %}
+                <a href="/#how-it-works" class="{{ nav_link }} hidden md:inline-flex">How it works</a>
+                <a href="/#pricing" class="{{ nav_link }} hidden md:inline-flex">Pricing</a>
+                <a href="/#questions" class="{{ nav_link }} hidden md:inline-flex">Questions</a>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard.index') }}" class="btn btn-light">Open Kairos</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="{{ nav_link }} inline-flex px-2">Log in</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-light">Start free</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main id="content" tabindex="-1" class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-white/10 bg-brand-900 text-stone-50">
+        <div class="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 sm:px-8 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:px-12">
+            <div>
+                <p class="flex items-center gap-3">{{ logo(on_dark=true) }}</p>
+                <p class="mt-4 max-w-xs text-sm leading-relaxed text-stone-300">Made in Prague. Kairos is independent and not affiliated with the authors or publishers of the books it mentions.</p>
+            </div>
+            {% for title, links in [
+                ('Product', [('How it works', '/#how-it-works'), ('Pricing', '/#pricing'), ('Questions', '/#questions')]),
+                ('Account', [('Start free', url_for('auth.register')), ('Log in', url_for('auth.login'))]),
+                ('Kairos', [('Contact', 'mailto:lifehq.support@gmail.com'), ('Privacy and cookies', '/privacy'), ('Terms', '/terms')])
+            ] %}
+            <nav aria-label="{{ title }}">
+                <h2 class="text-sm font-bold">{{ title }}</h2>
+                <ul class="mt-2 text-sm">
+                    {% for label, href in links %}<li><a href="{{ href }}" class="inline-flex min-h-[40px] items-center text-stone-300 hover:text-white">{{ label }}</a></li>{% endfor %}
+                </ul>
+            </nav>
+            {% endfor %}
+        </div>
+        <p class="mx-auto max-w-7xl px-5 pb-10 text-sm text-stone-300 sm:px-8 lg:px-12">© 2026 Kairos</p>
+    </footer>
+
+    {% include "components/analytics.html" %}
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

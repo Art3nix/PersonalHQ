@@ -1,0 +1,55 @@
+{# Analytics load only after someone accepts them. Without a tracking id there is nothing to ask. #}
+{% if config.GA_TRACKING_ID %}
+<section id="cookie-consent-banner" aria-label="Cookies" class="fixed inset-x-4 bottom-4 z-[200] hidden rounded border border-stone-300 bg-white p-6 text-stone-900 shadow-2xl sm:left-auto sm:max-w-sm">
+    <h2 class="text-lg font-bold">Your privacy</h2>
+    <p class="mt-2 text-sm leading-relaxed text-stone-600">We use essential cookies to keep you logged in, and analytics cookies only if you accept them. We never sell your data. <a href="/privacy" class="link text-stone-900">Privacy Policy</a></p>
+    <div class="mt-5 grid grid-cols-2 gap-3">
+        <button type="button" onclick="rejectCookies()" class="btn btn-outline">Reject</button>
+        <button type="button" onclick="acceptCookies()" class="btn btn-outline">Accept</button>
+    </div>
+</section>
+<script>
+        // Define the function to load GA4, but do NOT run it yet
+        function loadGoogleAnalytics() {
+            if (document.getElementById('ga-script')) return; // Prevent duplicate loading
+            
+            const script = document.createElement('script');
+            script.id = 'ga-script';
+            script.async = true;
+            script.src = "https://www.googletagmanager.com/gtag/js?id={{ config.GA_TRACKING_ID }}";
+            document.head.appendChild(script);
+
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '{{ config.GA_TRACKING_ID }}');
+        }
+
+        // On page load, check if they already accepted cookies in a previous session
+        {
+            const consent = localStorage.getItem('kairos_cookie_consent');
+            
+            if (consent === 'accepted') {
+                // They already consented, fire GA4 immediately
+                loadGoogleAnalytics();
+            } else if (!consent) {
+                // No decision made yet, show the banner
+                const banner = document.getElementById('cookie-consent-banner');
+                if(banner) banner.classList.remove('hidden');
+            }
+        }
+
+        // Functions triggered by the banner buttons
+        function acceptCookies() {
+            localStorage.setItem('kairos_cookie_consent', 'accepted');
+            document.getElementById('cookie-consent-banner').classList.add('hidden');
+            loadGoogleAnalytics(); // Fire GA4 now!
+        }
+
+        function rejectCookies() {
+            localStorage.setItem('kairos_cookie_consent', 'rejected');
+            document.getElementById('cookie-consent-banner').classList.add('hidden');
+            // GA4 is never loaded
+        }
+</script>
+{% endif %}

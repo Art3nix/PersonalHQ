@@ -102,6 +102,16 @@ def create_app(config_name=None):
         from flask import jsonify
         return jsonify({"status": "ok"}), 200
 
+    @app.url_defaults
+    def version_static_files(endpoint, values):
+        """Adds ?v= to static links, because browsers keep those files for a year."""
+        if endpoint == 'static' and values.get('filename'):
+            try:
+                path = os.path.join(app.static_folder, values['filename'])
+                values['v'] = int(os.path.getmtime(path))
+            except OSError:
+                pass
+
     @app.context_processor
     def inject_global_template_variables():
         """Injects variables into ALL templates automatically."""

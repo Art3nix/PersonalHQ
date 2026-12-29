@@ -1,632 +1,302 @@
 {% extends "app_layout.html" %}
 
-{% block title %}Kairos - {{ current_user.first_name }}'s Workspace{% endblock %}
-
-{% block extra_head %}
-    <style>
-        /* ... [Keep all your existing CSS variables and styles exactly as they were] ... */
-        :root {
-            --bg-canvas: #FDFDFB;
-            --text-main: #1A1C1E;
-            --text-sub: #78716C;
-            --accent-indigo: #4338CA;
-            --success-green: #065F46;
-            --border-soft: #F1F1F0;
-        }
-
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            background-color: var(--bg-canvas); 
-            color: var(--text-main);
-        }
-        .mono { font-family: 'JetBrains Mono', monospace; }
-
-        /* Sidebar Nav */
-        .nav-icon { @apply w-10 h-10 flex items-center justify-center rounded-xl transition-all text-stone-400 hover:bg-stone-100 hover:text-stone-900; }
-        .nav-icon.active { @apply bg-stone-900 text-white shadow-lg shadow-stone-200; }
-
-        /* Right Side Progress */
-        .progress-bar { @apply w-full h-1 bg-stone-100 rounded-full overflow-hidden; }
-        .progress-fill { @apply h-full bg-stone-800 rounded-full transition-all duration-700; }
-
-        /* Custom Scrollbar */
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #E7E5E4; border-radius: 10px; }
-
-        /* Analog Clock Scaling */
-        #analog-clock { width: 130px; height: 130px; }
-        .hand { stroke-linecap: round; transform-origin: 50% 50%; }
-        .hour-hand { stroke: var(--text-main); stroke-width: 4; }
-        .min-hand { stroke: var(--text-sub); stroke-width: 3; }
-        .sec-hand { stroke: var(--accent-indigo); stroke-width: 1.5; }
-
-        /* ----------------------------------------------------
-           Tablet & General Mobile Overrides (max-width: 1124px)
-           ---------------------------------------------------- */
-        @media (max-width: 1124px) {
-            /* 1. Dissolve column boundaries so we can interleave their children */
-            #dashboard-content-row {
-                flex-direction: column !important;
-                overflow-y: auto !important; 
-                padding: 1.25rem !important;
-                gap: 1.5rem !important;
-            }
-            main.w-\[70\%\], aside.w-\[30\%\] {
-                display: contents !important;
-            }
-
-            /* 2. Surgically reorder the internal sections */
-            main.w-\[70\%\] > div.mb-14 { order: 1 !important; margin-bottom: 0 !important; }
-            aside.w-\[30\%\] > section.mb-12 { 
-                order: 2 !important; margin-bottom: 0 !important; padding: 1.5rem 0; 
-                border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); 
-            }
-            main.w-\[70\%\] > section.mb-20 { order: 3 !important; margin-bottom: 0 !important; }
-            main.w-\[70\%\] > section:not(.mb-20) { order: 4 !important; margin-bottom: 0 !important; }
-            aside.w-\[30\%\] > section.mb-20 { 
-                order: 5 !important; margin-bottom: 0 !important; padding-top: 1.5rem; 
-                border-top: 1px solid var(--border-soft); 
-            }
-            
-            /* 3. Adjust Header Spacing */
-            header.h-24 { 
-                height: auto !important; 
-                padding: 1.25rem !important; 
-            }
-            .p-10 { padding: 1.5rem !important; }
-
-            /* 4. Tablet Deep Work Timer (Keeps horizontal layout, removes awkward divider) */
-            #deep-work-card .border-l {
-                border-left: none !important; /* Removes the floating line */
-                min-width: 0 !important;      /* Lets the timer shrink naturally */
-                padding-left: 1rem !important;
-            }
-            #timer-display { font-size: 4.5rem !important; }
-
-            /* 5. Habit Card Grid Restructuring */
-            .habit-row-item > div > .flex.items-center.justify-between.w-full {
-                display: grid !important; grid-template-columns: 1fr auto !important; gap: 1rem !important;
-            }
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:first-child {
-                grid-column: 1 / 2 !important; grid-row: 1 / 2 !important; align-self: center !important;
-            }
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child {
-                display: contents !important;
-            }
-            [id^="rhythm-container-"] {
-                grid-column: 2 / 3 !important; grid-row: 1 / 2 !important; align-self: center !important; justify-self: end !important;
-            }
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="rhythm-container-"]) {
-                grid-column: 1 / 3 !important; grid-row: 2 / 3 !important; width: 100% !important; justify-content: flex-end !important; 
-            }
-        }
-
-        /* ----------------------------------------------------
-           Mobile Specific Overrides (max-width: 767px)
-           ---------------------------------------------------- */
-        @media (max-width: 767px) {
-            /* A phone already shows the time */
-            aside.w-\[30\%\] > section.mb-12 { display: none !important; }
-
-            /* 1. Reduce main side-padding to reclaim screen space */
-            #dashboard-content-row {
-                padding: 0.75rem !important; /* Extremely tight 12px margins for phones */
-            }
-            header.h-24 {
-                padding: 1rem 0.75rem !important; /* Tightens the top/bottom and matches side margins */
-            }
-
-            /* 2. Deep Work Card stacked and compressed */
-            #deep-work-card {
-                padding: 1.25rem !important;
-                border-radius: 1.5rem !important;
-            }
-            #deep-work-card > .flex {
-                flex-direction: column !important;
-                gap: 1.25rem !important;
-                align-items: stretch !important;
-            }
-            #session-title { font-size: 2.25rem !important; line-height: 1.1 !important; }
-            #deep-work-card .mb-8 { margin-bottom: 1rem !important; }
-            
-            /* Stack timer controls beautifully */
-            #timer-controls { flex-direction: column !important; gap: 0.5rem !important; }
-            #main-timer-btn, #end-session-btn { width: 100% !important; }
-            
-            /* Apply the top-border divider for the stacked timer */
-            #deep-work-card .border-l {
-                border-top: 1px solid var(--border-soft) !important;
-                padding-top: 1.25rem !important;
-                padding-left: 0 !important;
-                width: 100% !important;
-                margin-top: 0.5rem !important;
-            }
-            #timer-display { font-size: 3.5rem !important; }
-
-            /* 3. Empty States elegantly stacked */
-            main.w-\[70\%\] div.border-dashed.justify-between {
-                flex-direction: column !important;
-                text-align: center !important;
-                gap: 1.25rem !important;
-                padding: 1.25rem !important;
-            }
-            main.w-\[70\%\] div.border-dashed.justify-between > div.flex {
-                flex-direction: column !important;
-            }
-            main.w-\[70\%\] div.border-dashed.justify-between a {
-                width: 100% !important;
-                justify-content: center !important;
-            }
-            /* Center the plus/minus habit action buttons on phones */
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="rhythm-container-"]) {
-                justify-content: center !important;
-            }
-        }
-    </style>
-{% endblock %}
+{% block title %}Dashboard | Kairos{% endblock %}
 
 {% block app_content %}
-    {% if not current_user.identities and not current_user.habits and not current_user.journals %}
-    <div class="m-6 md:m-8 lg:mx-12 bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-        
-        <div class="flex items-center gap-4 flex-1">
-            <div class="w-12 h-12 shrink-0 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center shadow-inner">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-            </div>
-            <div>
-                <h3 class="text-base font-extrabold text-indigo-950 tracking-tight">Welcome to your blank slate.</h3>
-                <p class="text-sm font-medium text-indigo-800/80 mt-0.5">Build your routines manually using the sidebar, or let the AI architect a custom system for you.</p>
+{% from "components/capture_choices.html" import capture_choices %}
+<div id="focus-overlay" class="pointer-events-none fixed inset-0 z-[100] bg-brand-950/95 opacity-0 transition-opacity duration-500"></div>
+
+<div id="dashboard-content-row" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+<div class="mx-auto w-full max-w-6xl px-5 pb-16 pt-5 sm:px-8 lg:px-12 lg:pt-8">
+
+    {# ── Write anything ─────────────────────────────────────────────── #}
+    <div class="relative">
+        <label for="thought-catcher" class="sr-only">Write something down</label>
+        <i data-lucide="pen-line" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400"></i>
+        <input type="text" id="thought-catcher" placeholder="Write anything" autocomplete="off" class="field h-14 pl-12 pr-24 text-lg">
+        <kbd id="shortcut-hint" title="Press / to write from anywhere on this page" class="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-stone-300 px-2 font-sans text-sm text-stone-500 md:block">/</kbd>
+        <button type="button" id="send-thought-btn" onclick="submitThought()" class="btn btn-primary absolute right-1.5 top-1.5 hidden">Save</button>
+
+        <div id="capture-choices" class="absolute inset-x-0 top-full z-30 mt-1 hidden rounded border border-stone-300 bg-white p-4 shadow-2xl">
+            <p class="pb-3 text-sm text-stone-500">Save keeps it in your inbox. Or straight away:</p>
+            <div class="flex flex-wrap gap-2">
+                {% for to, label, is_pro in capture_choices if not is_pro or current_user.access_level >= 2 %}
+                <button type="button" onclick="submitThought('{{ to }}')" class="btn btn-outline">{{ label }}</button>
+                {% endfor %}
             </div>
         </div>
-        
-        <div class="shrink-0">
-            {% if current_user.access_level >= 2 %}
-                <button onclick="document.getElementById('ai-wizard-modal').classList.remove('hidden')" class="whitespace-nowrap inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-200">
-                    Build with AI
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                </button>
-            {% else %}
-                <a href="{{ url_for('settings.index') }}#pricing" class="whitespace-nowrap inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-800 transition-colors shadow-md">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    Upgrade for AI
-                </a>
-            {% endif %}
-        </div>
-        
     </div>
-    {% endif %}
-    <div id="focus-overlay" class="fixed inset-0 bg-stone-950/85 backdrop-blur-md z-[100] opacity-0 pointer-events-none transition-all duration-700 ease-in-out"></div>
 
-    <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-        <header class="h-24 shrink-0 flex items-center justify-between px-12 z-20">
-            <div class="flex-1"></div>
-            
-            <div class="w-full max-w-2xl relative">
-                <input type="text" id="thought-catcher" placeholder="Write anything..." aria-label="Write something down" autocomplete="off"
-                       class="w-full bg-white border border-stone-200 rounded-2xl py-3.5 pl-6 pr-14 text-base focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50/50 transition-all outline-none font-medium text-stone-700 shadow-sm placeholder:text-stone-400">
-                
-                <div id="shortcut-hint" class="absolute right-5 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-1.5 opacity-70 transition-opacity pointer-events-none">
-                    <span class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Press</span>
-                    <span class="border border-stone-200 rounded-md px-2 py-0.5 bg-stone-50 text-[10px] font-bold text-stone-500">/</span>
-                </div>
+    {# On a phone the two columns dissolve, so their parts can follow one another by importance #}
+    <div class="mt-8 flex flex-col gap-10 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-14">
 
-                <button id="send-thought-btn" onclick="submitThought()" aria-label="Save to your inbox" class="absolute right-2.5 top-1/2 -translate-y-1/2 bg-indigo-600 text-white p-2 rounded-xl hover:bg-indigo-700 transition-all duration-200 opacity-0 scale-90 pointer-events-none shadow-md shadow-indigo-200">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                </button>
-
-                {% from "components/capture_choices.html" import capture_choices %}
-                <div id="capture-choices" class="hidden absolute left-0 right-0 top-full mt-2 z-30 bg-white border border-stone-200 rounded-2xl p-3 shadow-xl shadow-stone-200/50">
-                    <p class="px-2 pb-2 text-xs font-medium text-stone-500">Enter keeps it in your inbox. Or straight away:</p>
-                    <div class="flex flex-wrap gap-2">
-                        {% for to, label, is_pro in capture_choices if not is_pro or current_user.access_level >= 2 %}
-                        <button type="button" onclick="submitThought('{{ to }}')" class="px-4 py-2.5 bg-stone-50 border border-stone-200 text-stone-700 rounded-xl text-sm font-bold hover:bg-stone-100 transition-colors">{{ label }}</button>
-                        {% endfor %}
+        <div class="contents lg:block lg:space-y-12">
+            <section class="order-1" aria-labelledby="greeting">
+                <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                    <div>
+                        <p class="text-sm text-stone-500">{{ today.strftime('%A') }}, {{ today.day }} {{ today.strftime('%B') }}</p>
+                        <h1 id="greeting" class="mt-1 text-3xl font-light tracking-tight">{{ greeting }}, {{ current_user.first_name }}</h1>
                     </div>
+
+                    {% if habits %}
+                    <form method="POST" action="{{ url_for('dashboard.change_day_size') }}">
+                        <div class="flex rounded border border-stone-300" role="group" aria-label="How much today can hold">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% for size, label, hint in [
+                            ('full', 'Full day', 'Everything is on the table'),
+                            ('light', 'Light day', 'Small versions only, deep work set aside'),
+                            ('rest', 'Rest day', 'Nothing is asked of you')
+                        ] %}
+                        <button name="size" value="{{ size }}" title="{{ hint }}" aria-pressed="{{ 'true' if day_size == size else 'false' }}"
+                            class="min-h-[44px] px-4 text-sm transition-colors {% if day_size == size %}bg-brand-600 font-bold text-white{% else %}text-stone-600 hover:bg-stone-100 hover:text-stone-900{% endif %}">{{ label }}</button>
+                        {% endfor %}
+                        </div>
+                    </form>
+                    {% endif %}
                 </div>
-            </div>
-            
-            <div class="flex-1 flex justify-end"></div>
-        </header>
 
-        <div id="dashboard-content-row" class="flex-1 flex overflow-y-auto custom-scrollbar min-h-0">
-            <main class="w-[70%] p-12 pt-4 pb-24">
-                <div class="mb-14">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <h2 class="text-3xl font-bold text-stone-400">{{ greeting }}, <span class="text-stone-900">{{ current_user.first_name }}.</span></h2>
+                {% if ai_daily_briefing %}
+                <p class="mt-4 max-w-2xl leading-relaxed text-stone-600">{{ ai_daily_briefing }}</p>
+                {% endif %}
 
-                        {% if habits %}
-                        <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="flex items-center gap-1 bg-stone-100 rounded-xl p-1" aria-label="How much today can hold">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            {% for size, label, hint in [
-                                ('full', 'Full day', 'Everything is on the table'),
-                                ('light', 'Light day', 'Small versions only, deep work set aside'),
-                                ('rest', 'Rest day', 'Nothing is asked of you')
-                            ] %}
-                            <button name="size" value="{{ size }}" title="{{ hint }}" aria-pressed="{{ 'true' if day_size == size else 'false' }}"
-                                class="px-3 py-2 rounded-lg text-xs font-bold transition-colors {% if day_size == size %}bg-white text-stone-900 shadow-sm{% else %}text-stone-500 hover:text-stone-900{% endif %}">{{ label }}</button>
-                            {% endfor %}
-                        </form>
+                {% if not current_user.identities and not current_user.habits and not current_user.journals %}
+                <div class="mt-8 rounded bg-brand-900 p-6 text-stone-50 sm:p-8">
+                    <h2 class="text-2xl font-light tracking-tight">Start with one small thing</h2>
+                    <p class="mt-2 max-w-xl leading-relaxed text-stone-300">Add a habit you could manage on a bad day. Everything else in Kairos can wait until you want it.</p>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="{{ url_for('habits_view.manage') }}" class="btn btn-light">Add a habit</a>
+                        {% if current_user.access_level >= 2 %}
+                        <a href="{{ url_for('dashboard.onboarding') }}" class="btn btn-outline-light">Let AI suggest a set</a>
                         {% endif %}
                     </div>
-
-                    {% if ai_daily_briefing %}
-                    <p class="mt-3 text-sm font-medium text-stone-500 leading-relaxed max-w-2xl">{{ ai_daily_briefing }}</p>
-                    {% endif %}
-
-                    {% if welcome_back %}
-                    <div id="welcome-back" class="mt-8 bg-amber-50 border border-amber-100 rounded-[2rem] p-8">
-                        <h3 class="text-xl font-extrabold text-stone-900 tracking-tight">Good to see you again.</h3>
-                        <p class="mt-2 text-sm font-medium text-stone-600 leading-relaxed max-w-xl">
-                            {% if welcome_back.days_total %}You have shown up {{ welcome_back.days_total }} time{{ 's' if welcome_back.days_total != 1 }} so far, and all of them still count.{% endif %}
-                            There is nothing to catch up on.
-                            {% if welcome_back.unfinished %}The {{ 'session' if welcome_back.unfinished == 1 else welcome_back.unfinished ~ ' sessions' }} you had planned {{ 'is' if welcome_back.unfinished == 1 else 'are' }} in <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">Deep Work</a> if you still want {{ 'it' if welcome_back.unfinished == 1 else 'them' }}.{% endif %}
-                        </p>
-                        <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-6 flex flex-wrap gap-3">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button name="size" value="light" class="px-5 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-700 transition-colors">Start small today</button>
-                            <button name="size" value="full" class="px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors">Carry on as usual</button>
-                        </form>
-                    </div>
-                    {% elif day_size == 'rest' %}
-                    <div class="mt-8 bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/40">
-                        <h3 class="text-xl font-extrabold text-stone-900 tracking-tight">Nothing is asked of you today.</h3>
-                        <p class="mt-2 text-sm font-medium text-stone-500">Everything is still here if you feel like it. Tomorrow starts as a normal day.</p>
-                    </div>
-                    {% elif (habits or suggestions) and not session_running %}
-                    <div id="next-up" class="mt-8 bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/40">
-                        {% for item in suggestions %}
-                        <div class="next-card {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
-                            <p class="text-xs font-bold text-stone-500">{{ item.reason }}</p>
-                            <h3 class="mt-2 text-3xl font-extrabold text-stone-900 tracking-tight">{{ item.title }}</h3>
-                            {% if item.habit and item.habit.trigger %}
-                            <p class="mt-2 text-sm font-medium text-stone-500">Your cue: {{ item.habit.trigger }}</p>
-                            {% endif %}
-                            {% if item.habit and item.habit.tiny_version %}
-                            <p class="mt-2 text-sm font-medium text-stone-500">Small version: {{ item.habit.tiny_version }}</p>
-                            {% endif %}
-                            <div class="mt-6 flex flex-wrap items-center gap-3">
-                                {% set main_button = 'px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-200' %}
-                                {% set other_button = 'px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors' %}
-                                {% if item.habit %}
-                                    {% set small_label = 'Did the small version' if item.habit.tiny_version else 'Did a little' %}
-                                    {% if day_size == 'light' %}
-                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="{{ main_button }}">{{ small_label }}</button>
-                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="{{ other_button }}">Did all of it</button>
-                                    {% else %}
-                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="{{ main_button }}">Done</button>
-                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="{{ other_button }}">{{ small_label }}</button>
-                                    {% endif %}
-                                {% else %}
-                                    <button onclick="openSession({{ item.session.id }})" class="{{ main_button }}">Start {{ item.session.target_duration_minutes }} minutes</button>
-                                {% endif %}
-                                {% if suggestions|length > 1 %}
-                                <button onclick="showNextCard()" class="next-skip px-3 py-3 text-sm font-bold text-stone-500 hover:text-stone-900 transition-colors">Something else</button>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endfor %}
-                        <div id="next-done" class="{% if suggestions %}hidden{% endif %}" aria-live="polite">
-                            <h3 id="next-done-title" class="text-2xl font-extrabold text-stone-900 tracking-tight">That is enough for today.</h3>
-                            <p id="next-done-text" class="mt-2 text-sm font-medium text-stone-500">Close the app with a clear conscience.</p>
-                            <button id="next-more" onclick="showNextCard()" class="hidden mt-6 px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors">One more, if you feel like it</button>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    {% if invite %}{% include "components/invite_card.html" %}{% endif %}
                 </div>
+                {% endif %}
 
-                <section class="mb-20" id="deep-work-section">
-                    {% if not session_running %}
-                    <h3 id="deep-work-heading" class="text-sm font-bold text-stone-900 mb-4 px-1">Deep Work</h3>
-                    {% include "components/deep_work_start.html" %}
-                    {% endif %}
+                {% if welcome_back %}
+                <div id="welcome-back" class="mt-8 border-t-2 border-amber-500 bg-stone-50 p-6 sm:p-8">
+                    <h2 class="text-2xl font-light tracking-tight">Good to see you again.</h2>
+                    <p class="mt-3 max-w-xl leading-relaxed text-stone-600">
+                        {% if welcome_back.days_total %}You have shown up {{ welcome_back.days_total }} time{{ 's' if welcome_back.days_total != 1 }} so far, and all of them still count.{% endif %}
+                        There is nothing to catch up on.
+                        {% if welcome_back.unfinished %}The {{ 'session' if welcome_back.unfinished == 1 else welcome_back.unfinished ~ ' sessions' }} you had planned {{ 'is' if welcome_back.unfinished == 1 else 'are' }} in <a href="{{ url_for('focus_view.planner') }}" class="link">Deep Work</a> if you still want {{ 'it' if welcome_back.unfinished == 1 else 'them' }}.{% endif %}
+                    </p>
+                    <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-6 flex flex-wrap gap-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button name="size" value="light" class="btn btn-primary">Start small today</button>
+                        <button name="size" value="full" class="btn btn-outline">Carry on as usual</button>
+                    </form>
+                </div>
+                {% elif day_size == 'rest' %}
+                <div class="mt-8 bg-stone-50 p-6 sm:p-8">
+                    <h2 class="text-2xl font-light tracking-tight">Nothing is asked of you today.</h2>
+                    <p class="mt-2 text-stone-600">Everything is still here if you feel like it. Tomorrow starts as a normal day.</p>
+                </div>
+                {% elif (habits or suggestions) and not session_running %}
+                <div id="next-up" class="mt-8 border-t-2 border-amber-500 bg-stone-50 p-6 sm:p-8">
+                    {% for item in suggestions %}
+                    <div class="next-card {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
+                        <p class="text-sm text-stone-500">{{ item.reason }}</p>
+                        <h2 class="mt-2 break-words text-4xl font-light tracking-tight sm:text-5xl">{{ item.title }}</h2>
+                        {% if item.habit and (item.habit.trigger or item.habit.tiny_version) %}
+                        <dl class="mt-4 space-y-1 text-stone-600">
+                            {% if item.habit.trigger %}<div class="flex gap-2"><dt class="text-stone-500">When</dt><dd>{{ item.habit.trigger }}</dd></div>{% endif %}
+                            {% if item.habit.tiny_version %}<div class="flex gap-2"><dt class="text-stone-500">Small version</dt><dd>{{ item.habit.tiny_version }}</dd></div>{% endif %}
+                        </dl>
+                        {% endif %}
+                        <div class="mt-7 flex flex-wrap items-center gap-3">
+                            {% if item.habit %}
+                                {% set small_label = 'Did the small version' if item.habit.tiny_version else 'Did a little' %}
+                                {% if day_size == 'light' %}
+                                <button type="button" onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="btn btn-primary">{{ small_label }}</button>
+                                <button type="button" onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="btn btn-outline">Did all of it</button>
+                                {% else %}
+                                <button type="button" onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="btn btn-primary">Done</button>
+                                <button type="button" onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="btn btn-outline">{{ small_label }}</button>
+                                {% endif %}
+                            {% else %}
+                                <button type="button" onclick="openSession({{ item.session.id }})" class="btn btn-primary">Start {{ item.session.target_duration_minutes }} minutes</button>
+                            {% endif %}
+                            {% if suggestions|length > 1 %}
+                            <button type="button" onclick="showNextCard()" class="next-skip btn btn-quiet">Something else</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div id="next-done" class="{% if suggestions %}hidden{% endif %}" aria-live="polite">
+                        <h2 id="next-done-title" class="text-3xl font-light tracking-tight">That is enough for today.</h2>
+                        <p id="next-done-text" class="mt-2 text-stone-600">Close the app with a clear conscience.</p>
+                        <button type="button" id="next-more" onclick="showNextCard()" class="btn btn-outline mt-6 hidden">One more, if you feel like it</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                {# ── Deep work, while it runs and right after ───────────── #}
+                <div id="deep-work-section">
                     {% include "components/deep_work_done.html" %}
 
                     {% if queued_sessions %}
-                    <div id="deep-work-timer" class="{% if not session_running %}hidden{% endif %}">
-                    <div class="flex justify-between items-end mb-6 px-1 relative">
-                        <h3 class="text-sm font-bold text-stone-900 flex items-center">
-                            Deep Work
-                        </h3>
-                        
-                        <div class="relative">
-                            <button id="change-task-btn" onclick="toggleTaskDropdown()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 uppercase tracking-widest transition-all flex items-center gap-1">
-                                Change Task
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                            </button>
-                            
-                            <div id="task-dropdown" class="hidden absolute right-0 top-full mt-2 w-64 bg-white border border-stone-100 rounded-2xl shadow-xl shadow-stone-200/50 z-[60] overflow-hidden opacity-0 transform scale-95 transition-all duration-150 origin-top-right">
-                                <div class="p-2 space-y-1" id="task-dropdown-list"></div>
+                    <div id="deep-work-timer" class="mt-8 {% if not session_running %}hidden{% endif %}">
+                        <div id="deep-work-card" class="relative rounded bg-brand-900 p-6 text-stone-50 sm:p-10">
+                            <div class="flex min-h-[44px] items-start justify-between gap-4">
+                                <p class="pt-2 text-sm text-stone-300">Deep work<span id="session-identity" class="text-amber-400"></span></p>
+                                <div class="relative -mr-2 -mt-1 flex">
+                                    <button type="button" id="change-task-btn" onclick="toggleTaskDropdown()" aria-expanded="false" aria-controls="task-dropdown" class="btn text-stone-300 hover:text-white">Change task <i data-lucide="chevron-down" class="h-4 w-4"></i></button>
+                                    <button type="button" id="theater-toggle-btn" onclick="toggleTheaterMode()" class="btn hidden text-stone-300 hover:text-white">Show the rest</button>
+                                    <div id="task-dropdown" class="absolute right-0 top-full z-[60] hidden w-72 rounded bg-white p-2 text-stone-900 opacity-0 shadow-2xl transition-opacity duration-150">
+                                        <div id="task-dropdown-list"></div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-                    
-                    <div id="deep-work-card" class="bg-white border border-stone-100 rounded-[2.5rem] p-10 shadow-2xl shadow-stone-200/40 transition-all duration-500 relative transform origin-top">
-                        
-                        <button id="theater-toggle-btn" onclick="toggleTheaterMode()" class="absolute top-8 right-8 text-stone-300 hover:text-indigo-500 transition-colors hidden z-20" title="Toggle Focus Backdrop">
-                            </button>
 
-                        <div class="flex flex-col md:flex-row justify-between items-center gap-10">
-                            <div class="flex-1">
-                                <div class="mb-8">
-                                    <p id="session-identity" class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest mb-2"></p>
-                                    <h4 id="session-title" class="text-4xl font-extrabold text-stone-900 tracking-tight leading-none break-words">Loading...</h4>
-                                    <input id="session-name-input" type="text" autocomplete="off" aria-label="What you are working on" placeholder="What is it? (optional)" list="recent-work"
-                                           onchange="nameRunningSession(this.value)" onkeydown="if (event.key === 'Enter') this.blur()"
-                                           class="hidden w-full bg-transparent border-b border-stone-200 pb-2 text-2xl font-extrabold text-stone-900 tracking-tight outline-none focus:border-indigo-500 placeholder:text-stone-400">
-                                    <p id="ai-focus-intention-text" style="display: none;" class="text-xs font-bold text-indigo-500/80 uppercase tracking-widest mt-4 items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                                        <span></span>
-                                    </p>
-                                </div>
-                                
-                                <div class="flex items-center gap-4 w-full" id="timer-controls">
-                                    <input type="hidden" id="current-session-id" value="">
-                                    <button onclick="handlePauseResume()" id="main-timer-btn" class="w-2/3 bg-[#1A1C1E] text-white py-4 rounded-2xl font-bold text-base hover:bg-stone-800 transition-all shadow-xl shadow-stone-200">
-                                        <span id="pause-btn-text"></span>
-                                    </button>
-                                    <button id="end-session-btn" style="opacity: 0; pointer-events: none;" onclick="stopSession()" class="w-1/3 py-4 border border-stone-200 text-stone-400 rounded-2xl font-bold text-[10px] uppercase hover:bg-stone-50 transition-all">
-                                        Stop
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <div class="text-center shrink-0 border-l border-stone-50 pl-10 min-w-[300px] flex flex-col items-center justify-center">
-                                <span id="timer-display" class="text-6xl font-black mono text-stone-900 tracking-tighter leading-none">00:00:00</span>
-                                <div class="mt-4 flex items-center gap-2">
-                                    <span id="timer-total-label" class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">0 Min Session</span>
-                                    <span class="text-stone-200">·</span>
-                                    <span id="timer-elapsed-label" class="text-[10px] font-bold text-stone-400 uppercase tracking-widest"></span>
-                                </div>
+                            <h2 id="session-title" class="mt-2 break-words text-3xl font-light tracking-tight">Loading</h2>
+                            <input id="session-name-input" type="text" autocomplete="off" aria-label="What you are working on" placeholder="What is it? (optional)" list="recent-work"
+                                   onchange="nameRunningSession(this.value)" onkeydown="if (event.key === 'Enter') this.blur()"
+                                   class="mt-2 hidden w-full border-b border-brand-400 bg-transparent pb-2 text-2xl font-light text-white outline-none placeholder:text-stone-300 focus:border-amber-400">
+                            <p id="ai-focus-intention-text" style="display: none;" class="mt-3 max-w-xl text-stone-300"><span></span></p>
+
+                            <p id="timer-display" class="figures mt-8 text-6xl font-light tracking-tight sm:text-8xl" role="timer">00:00:00</p>
+                            <div class="mt-6 h-0.5 w-full bg-white/15"><div id="timer-bar" class="h-full w-0 bg-amber-400 transition-[width] duration-1000 ease-linear"></div></div>
+                            <p class="mt-3 flex justify-between text-sm text-stone-300"><span id="timer-elapsed-label"></span><span id="timer-total-label"></span></p>
+
+                            <div class="mt-8 flex flex-wrap gap-3" id="timer-controls">
+                                <input type="hidden" id="current-session-id" value="">
+                                <button type="button" onclick="handlePauseResume()" id="main-timer-btn" class="btn btn-light min-w-[10rem]"><span id="pause-btn-text"></span></button>
+                                <button type="button" id="end-session-btn" style="opacity: 0; pointer-events: none;" onclick="stopSession()" class="btn btn-outline-light min-w-[7rem]">Finish</button>
                             </div>
                         </div>
-                    </div>
                     </div>
                     {% endif %}
-                </section>
+                </div>
+            </section>
 
-                <section class="pb-24">
-                    <div class="flex justify-between items-center mb-6 px-1">
-                        <div>
-                            <h3 class="text-sm font-bold text-stone-900 flex items-center gap-3">
-                                <span>Habits</span>
-                                <span class="hidden md:inline text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100 uppercase tracking-widest">
-                                    {{ today.strftime('%A, %b %d') }}
-                                </span>
-                                <span id="done-today" class="text-xs font-bold text-emerald-700">{% if done_today %}{{ done_today }} done today{% endif %}</span>
-                            </h3>
-                        </div>
-                        
-                        <div class="flex items-center gap-4">
-                            <button onclick="switchHabitTab('DAILY')" id="tab-daily" class="text-[10px] font-bold uppercase tracking-widest text-indigo-600 transition-colors">Daily</button>
-                            <button onclick="switchHabitTab('WEEKLY')" id="tab-weekly" class="text-[10px] font-bold uppercase tracking-widest text-stone-400 hover:text-stone-600 transition-colors">Weekly</button>
-                        </div>
+            {# ── Habits ─────────────────────────────────────────────── #}
+            <section class="order-4" aria-labelledby="habits-title">
+                <div class="flex flex-wrap items-center justify-between gap-x-6 border-b border-stone-300">
+                    <h2 id="habits-title" class="py-3 text-lg font-bold">Habits <span id="done-today" class="ml-2 text-sm font-normal text-stone-500" aria-live="polite">{% if done_today %}{{ done_today }} done today{% endif %}</span></h2>
+                    <div class="-mb-px flex gap-6" role="group" aria-label="Which habits to show">
+                        {% set tab = 'min-h-[44px] border-b-2 text-sm transition-colors aria-pressed:border-stone-900 aria-pressed:font-bold aria-pressed:text-stone-900 border-transparent text-stone-500 hover:text-stone-900' %}
+                        <button type="button" onclick="switchHabitTab('DAILY')" id="tab-daily" aria-pressed="true" class="{{ tab }}">Daily</button>
+                        <button type="button" onclick="switchHabitTab('WEEKLY')" id="tab-weekly" aria-pressed="false" class="{{ tab }}">Weekly</button>
                     </div>
-                    
-                    <div class="space-y-3">
-                        {% for habit in habits %}
-                        {% set status = habit_statuses[habit.id] %}
-                        {% set theme = habit.identity.color if habit.identity and habit.identity.color else 'indigo' %}
+                </div>
 
-                        <div class="habit-row-item flex flex-col gap-2" data-freq="{{ habit.frequency.value }}" data-theme="{{ theme }}" data-target="{{ habit.target_count }}" data-status="{{ status }}" data-today="{{ 1 if today in habit_days[habit.id] else 0 }}" style="{% if habit.frequency.value != 'DAILY' %}display: none;{% endif %}">
-                            
-                            <div id="habit-card-{{ habit.id }}" class="flex flex-col p-4 border rounded-2xl transition-all group 
-                                {% if status == 'COMPLETED' %}bg-{{ theme }}-50/50 border-{{ theme }}-100
-                                {% else %}bg-white border-stone-100 hover:border-{{ theme }}-200{% endif %}
-                                {% if habit.target_count == 1 %}cursor-pointer{% endif %}" 
-                                {% if habit.target_count == 1 %}onclick="interactWithHabit({{ habit.id }}, 'toggle')"{% endif %}>
-                                
-                                <div class="flex items-center justify-between w-full">
-                                    <div class="flex items-center gap-4">
-                                        <div id="habit-icon-{{ habit.id }}" class="w-10 h-10 rounded-xl flex items-center justify-center transition-colors 
-                                            {% if status == 'COMPLETED' %}bg-{{ theme }}-600 text-white
-                                            {% else %}bg-stone-50 text-stone-400 group-hover:bg-{{ theme }}-50 group-hover:text-{{ theme }}-600{% endif %}">
-                                            <i data-lucide="{{ habit.icon }}" class="w-5 h-5"></i>
-                                        </div>
-                                        <div class="flex flex-col items-start gap-1.5">
-                                            <p id="habit-name-{{ habit.id }}" class="text-sm font-bold 
-                                                {% if status == 'COMPLETED' %}text-{{ theme }}-900
-                                                {% else %}text-stone-800{% endif %}">{{ habit.name }}</p>
-                                            {% if habit.identity %}
-                                                <span id="habit-identity-{{ habit.id }}" 
-                                                    title="{{ habit.identity.description or habit.identity.name }}"
-                                                    class="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border transition-colors shadow-sm cursor-help
-                                                    {% if status == 'COMPLETED' %}bg-{{ theme }}-100/50 text-{{ theme }}-600 border-{{ theme }}-200
-                                                    {% else %}bg-{{ theme }}-50 text-{{ theme }}-600 border-{{ theme }}-200 group-hover:bg-{{ theme }}-100{% endif %}">
-                                                    {{ habit.identity.name }}
-                                                </span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="flex items-center gap-4">
-                                        {% if habit.target_count > 1 %}
-                                            {% set current_count = current_counts[habit.id] if current_counts else 0 %}
-                                            <div class="flex items-center gap-3" onclick="event.stopPropagation()">
-                                                <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl p-1 shadow-sm">
-                                                    <button id="minus-btn-{{ habit.id }}" onclick="interactWithHabit({{ habit.id }}, 'unlog')" {% if current_count == 0 %}disabled{% endif %} class="w-7 h-7 flex items-center justify-center rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-50 transition-colors disabled:opacity-30 disabled:hover:bg-transparent">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                                                    </button>
-                                                    <span id="count-display-{{ habit.id }}" class="text-[11px] font-black text-stone-700 w-8 text-center">{{ current_count }} / {{ habit.target_count }}</span>
-                                                    <button onclick="interactWithHabit({{ habit.id }}, 'log')" class="w-7 h-7 flex items-center justify-center rounded-lg bg-{{ theme }}-50 text-{{ theme }}-600 shadow-sm border border-{{ theme }}-100 hover:border-{{ theme }}-200 hover:bg-{{ theme }}-100 transition-colors">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                                                    </button>
-                                                </div>
-                                                <button onclick="interactWithHabit({{ habit.id }}, 'toggle')" title="Complete all at once" class="w-8 h-8 flex items-center justify-center rounded-xl bg-{{ theme }}-100 text-{{ theme }}-700 shadow-sm border border-{{ theme }}-200 hover:bg-{{ theme }}-200 transition-colors">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                                </button>
-                                            </div>
-                                        {% endif %}
+                <ul>
+                    {% for habit in habits %}
+                    {% set status = habit_statuses[habit.id] %}
+                    {% set current_count = current_counts[habit.id] %}
+                    <li id="habit-card-{{ habit.id }}" class="habit-row-item flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 py-4" data-freq="{{ habit.frequency.value }}" data-target="{{ habit.target_count }}" data-status="{{ status }}" data-today="{{ 1 if today in habit_days[habit.id] else 0 }}" {% if habit.frequency.value != 'DAILY' %}style="display: none;"{% endif %}>
+                        <button type="button" id="habit-check-{{ habit.id }}" onclick="interactWithHabit({{ habit.id }}, 'toggle')" aria-pressed="{{ 'true' if status == 'COMPLETED' else 'false' }}" aria-label="{{ habit.name }} is done"
+                                class="habit-check group -m-1 flex h-11 w-11 shrink-0 items-center justify-center">
+                            <span class="flex h-7 w-7 items-center justify-center rounded border border-stone-400 text-transparent transition-colors group-hover:border-brand-600 group-hover:text-brand-600 group-aria-pressed:border-brand-600 group-aria-pressed:bg-brand-600 group-aria-pressed:text-white">
+                                <i data-lucide="check" class="h-4 w-4"></i>
+                            </span>
+                        </button>
 
-                                        <div class="flex flex-col items-end justify-center" id="rhythm-container-{{ habit.id }}">
-                                            <span id="rhythm-{{ habit.id }}" class="text-[11px] font-bold px-2 py-1 rounded-lg border whitespace-nowrap {% if status == 'COMPLETED' %}text-{{ theme }}-700 bg-{{ theme }}-100 border-{{ theme }}-200{% else %}text-stone-500 bg-stone-50 border-stone-200{% endif %}">{{ rhythms[habit.id].label }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div id="ai-note-container-{{ habit.id }}" class="{% if not habit.ai_insight and not habit.ai_celebration %}hidden{% endif %} mt-4 pt-3 border-t border-stone-100/60 flex items-start justify-between gap-4" onclick="event.stopPropagation()">
-                                    <div class="flex items-start gap-2">
-                                        <svg id="ai-icon-{{ habit.id }}" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 transition-colors {% if status == 'COMPLETED' %}text-emerald-500{% else %}text-indigo-400{% endif %}"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                                        <p id="ai-text-{{ habit.id }}" class="text-[11px] leading-relaxed transition-colors {% if status == 'COMPLETED' %}text-emerald-700 font-bold{% else %}text-stone-500 font-medium{% endif %}">
-                                            {% if status == 'COMPLETED' and habit.ai_celebration %}
-                                                {{ habit.ai_celebration }}
-                                            {% else %}
-                                                {{ habit.ai_insight }}
-                                            {% endif %}
-                                        </p>
-                                    </div>
-                                    
-                                </div>
-
-                                {% if habit.tiny_version or habit.id in can_add_yesterday %}
-                                <div id="habit-extra-{{ habit.id }}" class="{% if status == 'COMPLETED' %}hidden{% endif %} mt-3 pl-14 flex flex-wrap gap-x-5 gap-y-1" onclick="event.stopPropagation()">
-                                    {% if habit.tiny_version %}
-                                    <button onclick="interactWithHabit({{ habit.id }}, 'tiny')" class="py-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 text-left">Small version: {{ habit.tiny_version }}</button>
-                                    {% endif %}
-                                    {% if habit.id in can_add_yesterday %}
-                                    <button onclick="logYesterday(this, {{ habit.id }})" class="py-1 text-xs font-bold text-stone-500 hover:text-stone-900">Did it yesterday</button>
-                                    {% endif %}
-                                </div>
+                        <div class="min-w-0 flex-1 basis-48">
+                            <p class="flex items-center gap-2 text-lg">
+                                <i data-lucide="{{ habit.icon }}" class="h-4 w-4 shrink-0 text-stone-400"></i>
+                                <span id="habit-name-{{ habit.id }}" class="min-w-0 break-words">{{ habit.name }}</span>
+                            </p>
+                            {% if habit.identity %}
+                            <p id="habit-identity-{{ habit.id }}" title="{{ habit.identity.description or habit.identity.name }}" class="mt-0.5 flex items-center gap-2 text-sm text-stone-500">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-{{ habit.identity.color or 'brand' }}-500"></span>{{ habit.identity.name }}
+                            </p>
+                            {% endif %}
+                            {% if habit.tiny_version or habit.id in can_add_yesterday %}
+                            <div id="habit-extra-{{ habit.id }}" class="{% if status == 'COMPLETED' %}hidden{% endif %} flex flex-wrap gap-x-5 text-sm">
+                                {% if habit.tiny_version %}
+                                <button type="button" onclick="interactWithHabit({{ habit.id }}, 'tiny')" class="link py-1.5 text-left font-normal text-stone-600">Small version: {{ habit.tiny_version }}</button>
                                 {% endif %}
-
+                                {% if habit.id in can_add_yesterday %}
+                                <button type="button" onclick="logYesterday(this, {{ habit.id }})" class="link py-1.5 font-normal text-stone-600">Did it yesterday</button>
+                                {% endif %}
                             </div>
-                        </div>
-                        {% else %}
-                        <div class="bg-stone-50/50 border-2 border-dashed border-stone-100 rounded-[2.5rem] p-10 flex items-center justify-between text-center transition-all duration-300 group hover:border-indigo-100 hover:bg-indigo-50/20 mt-4">
-                            <div class="flex items-center gap-5">
-                                <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-stone-300 shadow-sm border border-stone-100 group-hover:text-indigo-400 group-hover:border-indigo-100 transition-colors shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                                </div>
-                                <div class="text-left">
-                                    <h4 class="text-sm font-extrabold text-stone-900">Pick one small thing</h4>
-                                    <p class="text-xs font-medium text-stone-400 mt-0.5 max-w-md leading-relaxed">
-                                        {{ ai_habit_empty_state | default("One habit is plenty to start with. Make it small enough for a bad day.", true) }}
-                                    </p>
-                                </div>
-                            </div>
-                            <a href="{{ url_for('habits_view.manage') }}" class="shrink-0 px-5 py-2.5 bg-white border border-stone-200 text-stone-600 rounded-xl font-bold text-xs hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-sm">
-                                Add a Habit →
-                            </a>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                    {% if set_aside and not session_running %}
-                    <p class="mt-8 px-1 text-sm font-medium text-stone-500">
-                        Your planned deep work is set aside for today.
-                        <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">See it</a>
-                    </p>
-                    {% endif %}
-                </section>
-            </main>
-
-            <aside class="w-[30%] border-l border-stone-100 bg-stone-50/20 p-10">
-                <section class="flex flex-col items-center mb-12">
-                    <svg id="analog-clock" viewBox="0 0 100 100" class="mb-6 drop-shadow-sm">
-                        <circle cx="50" cy="50" r="48" fill="white" stroke="#E7E5E4" stroke-width="1" />
-                        <line x1="50" y1="5" x2="50" y2="8" stroke="#E7E5E4" stroke-width="2"/>
-                        <line x1="95" y1="50" x2="92" y2="50" stroke="#E7E5E4" stroke-width="2"/>
-                        <line x1="50" y1="95" x2="50" y2="92" stroke="#E7E5E4" stroke-width="2"/>
-                        <line x1="5" y1="50" x2="8" y2="50" stroke="#E7E5E4" stroke-width="2"/>
-                        <line x1="50" y1="50" x2="50" y2="25" class="hand hour-hand" id="hour" />
-                        <line x1="50" y1="50" x2="50" y2="15" class="hand min-hand" id="min" />
-                        <line x1="50" y1="50" x2="50" y2="10" class="hand sec-hand" id="sec" />
-                        <circle cx="50" cy="50" r="2" fill="var(--text-main)" />
-                    </svg>
-                    <p class="text-[10px] font-bold text-stone-400 uppercase tracking-[0.3em]" id="date-label"></p>
-                    <p id="digital-clock" class="text-xs font-bold text-stone-900 mt-2 mono">00:00:00</p>
-                </section>
-                <section class="mb-20">
-                    <div class="flex justify-between items-end mb-6 px-1">
-                        <h3 class="text-sm font-bold text-stone-900 flex items-center">
-                            Active Life Chapter
-                        </h3>
-                    </div>
-
-                    {% if active_bucket and current_user.access_level >= 2 %}
-                    <div class="bg-white border border-stone-100 rounded-[2rem] p-7 shadow-xl shadow-stone-200/40 relative overflow-hidden group">
-                        
-                        <div class="mb-6">
-                            <div class="flex justify-between items-start mb-4">
-                                <div>
-                                    <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest mb-1">{{ active_bucket.theme or 'Current Phase' }}</p>
-                                    <h4 class="text-xl font-extrabold text-stone-900 tracking-tight leading-none">{{ active_bucket.name }}</h4>
-                                </div>
-                                <div class="text-right shrink-0">
-                                    <span class="text-[10px] font-bold {% if is_urgent %}text-rose-600 bg-rose-50 border-rose-100{% else %}text-stone-500 bg-stone-50 border-stone-100{% endif %} px-2.5 py-1 rounded-lg border shadow-sm">
-                                        {{ time_left_str }}
-                                    </span>
-                                </div>
-                            </div>
-                            
-                            <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden" title="{{ bucket_progress|round|int }}% complete">
-                                <div class="h-full {% if bucket_progress > 85 %}bg-rose-500{% else %}bg-indigo-500{% endif %} rounded-full transition-all duration-1000" style="width: {{ bucket_progress }}%;"></div>
-                            </div>
+                            {% endif %}
                         </div>
 
-                        <div>
-                            <p class="text-[9px] font-bold text-stone-400 uppercase tracking-widest border-b border-stone-100 pb-2 mb-3">Experiences to Fulfill</p>
-                            
-                            <ul class="space-y-3 mt-4">
-                                {% for exp in upcoming_experiences %}
-                                <li class="flex items-start gap-3">
-                                    {% set dot_color = exp.core_theme.color if exp.core_theme else 'stone' %}
-                                    <div class="w-2 h-2 rounded-full bg-{{ dot_color }}-400 mt-1.5 shadow-sm shrink-0"></div>
-                                    
-                                    <div class="flex-1 min-w-0">
-                                        <p class="text-xs font-bold text-stone-700 truncate">{{ exp.name }}</p>
-                                        {% if exp.core_theme %}
-                                            <p class="text-[9px] font-bold text-{{ dot_color }}-500 uppercase tracking-widest mt-0.5">{{ exp.core_theme.name }}</p>
-                                        {% endif %}
-                                    </div>
-                                </li>
-                                {% else %}
-                                <li class="text-xs font-medium text-stone-400 italic bg-stone-50 p-4 rounded-xl border border-stone-100 border-dashed text-center">
-                                    All plotted experiences for this chapter are complete!
-                                </li>
-                                {% endfor %}
-                            </ul>
+                        {% if habit.target_count > 1 %}
+                        <div class="flex items-center rounded border border-stone-300">
+                            <button type="button" id="minus-btn-{{ habit.id }}" onclick="interactWithHabit({{ habit.id }}, 'unlog')" {% if current_count == 0 %}disabled{% endif %} aria-label="Take one off {{ habit.name }}" class="flex h-11 w-11 items-center justify-center text-stone-600 hover:bg-stone-100 disabled:opacity-30"><i data-lucide="minus" class="h-4 w-4"></i></button>
+                            <span id="count-display-{{ habit.id }}" class="figures min-w-[3rem] text-center text-sm">{{ current_count }} / {{ habit.target_count }}</span>
+                            <button type="button" onclick="interactWithHabit({{ habit.id }}, 'log')" aria-label="Add one to {{ habit.name }}" class="flex h-11 w-11 items-center justify-center text-stone-900 hover:bg-stone-100"><i data-lucide="plus" class="h-4 w-4"></i></button>
                         </div>
-                        
-                        <a href="{{ url_for('time_buckets_view.manage') }}" class="block mt-6 text-center text-[10px] font-bold text-stone-400 hover:text-indigo-600 uppercase tracking-widest transition-colors">
-                            View Full Life Map →
-                        </a>
-                    </div>
-                    {% else %}
-                    <div class="bg-stone-50 border-2 border-dashed border-stone-200 rounded-[2.5rem] p-8 text-center group hover:border-indigo-200 hover:bg-indigo-50/30 transition-all duration-300">
-                        <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-stone-100 text-stone-300 group-hover:text-indigo-500 group-hover:border-indigo-100 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                        </div>
-                        <h4 class="text-sm font-extrabold text-stone-900">Define This Chapter</h4>
-                        <p class="text-[11px] font-medium text-stone-500 mt-1.5 mb-6 leading-relaxed px-2">
-                            {{ ai_chapter_empty_state | default('Time passes whether we plan it or not. Give this current phase of your life a theme so you know exactly what experiences to prioritize right now.', true) }}
-                        </p>
-                        
-                        {% if current_user.access_level >= 2 %}
-                            <a href="{{ url_for('time_buckets_view.manage') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-stone-200 text-stone-600 rounded-xl font-bold text-xs hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-sm">
-                                Design Your Chapter →
-                            </a>
-                        {% else %}
-                            <a href="{{ url_for('settings.index') }}#pricing" class="inline-flex items-center gap-2 px-5 py-2.5 bg-stone-900 text-white rounded-xl font-bold text-xs hover:bg-stone-800 transition-all shadow-md">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                                Unlock Life Map
-                            </a>
                         {% endif %}
-                    </div>
-                    {% endif %}
-                </section>
-            </aside>
+
+                        <div id="rhythm-container-{{ habit.id }}" class="w-full pl-14 sm:w-44 sm:pl-0 sm:text-right">
+                            <span class="day-marks hidden sm:flex sm:justify-end" aria-hidden="true">{% for _ in range(rhythms[habit.id].month) %}<i></i>{% endfor %}</span>
+                            <span id="rhythm-{{ habit.id }}" class="text-sm text-stone-500">{{ rhythms[habit.id].label }}</span>
+                        </div>
+
+                        <p id="ai-note-container-{{ habit.id }}" class="{% if not habit.ai_insight and not habit.ai_celebration %}hidden{% endif %} w-full pl-14 text-sm leading-relaxed text-stone-500">
+                            <span id="ai-text-{{ habit.id }}">{% if status == 'COMPLETED' and habit.ai_celebration %}{{ habit.ai_celebration }}{% else %}{{ habit.ai_insight or '' }}{% endif %}</span>
+                        </p>
+                    </li>
+                    {% else %}
+                    <li class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 py-6">
+                        <div class="max-w-md">
+                            <h3 class="text-lg">Pick one small thing</h3>
+                            <p class="mt-1 text-sm leading-relaxed text-stone-500">{{ ai_habit_empty_state | default("One habit is plenty to start with. Make it small enough for a bad day.", true) }}</p>
+                        </div>
+                        <a href="{{ url_for('habits_view.manage') }}" class="btn btn-outline">Add a habit</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                {% if set_aside and not session_running %}
+                <p class="mt-6 text-sm text-stone-500">Your planned deep work is set aside for today. <a href="{{ url_for('focus_view.planner') }}" class="link text-stone-900">See it</a></p>
+                {% endif %}
+            </section>
+        </div>
+
+        <div class="contents lg:block lg:space-y-10">
+            {% if invite %}<div class="order-2">{% include "components/invite_card.html" %}</div>{% endif %}
+
+            {% if not session_running %}
+            <section class="order-3" id="deep-work-start" aria-labelledby="deep-work-heading">
+                <h2 id="deep-work-heading" class="border-b border-stone-300 pb-3 text-lg font-bold">Deep work</h2>
+                {% include "components/deep_work_start.html" %}
+            </section>
+            {% endif %}
+
+            {% if habits and days_shown_up %}
+            <section class="order-5" aria-labelledby="record-title">
+                <h2 id="record-title" class="border-b border-stone-300 pb-3 text-lg font-bold">Your last four weeks</h2>
+                <span class="day-marks day-marks-tall mt-5 flex" aria-hidden="true">{% for _ in range(days_shown_up) %}<i></i>{% endfor %}</span>
+                <p class="mt-3 text-stone-600">You showed up on {{ days_shown_up }} day{{ 's' if days_shown_up != 1 }}.</p>
+            </section>
+            {% endif %}
+
+            <section class="order-6" aria-labelledby="chapter-title">
+                <h2 id="chapter-title" class="border-b border-stone-300 pb-3 text-lg font-bold">This chapter</h2>
+                {% if active_bucket and current_user.access_level >= 2 %}
+                <h3 class="mt-4 text-2xl font-light tracking-tight">{{ active_bucket.name }}</h3>
+                <p class="mt-1 text-sm text-stone-500">{% if active_bucket.theme %}{{ active_bucket.theme }}, {% endif %}{{ time_left_str }}</p>
+                <div class="mt-4 h-0.5 bg-stone-200" role="img" aria-label="{{ bucket_progress|round|int }}% of this chapter has passed"><div class="h-full bg-amber-500" style="width: {{ bucket_progress }}%;"></div></div>
+                <ul class="mt-4">
+                    {% for exp in upcoming_experiences[:4] %}
+                    <li class="flex items-start gap-3 border-b border-stone-200 py-3">
+                        <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-{{ exp.core_theme.color if exp.core_theme else 'stone' }}-500"></span>
+                        <span class="min-w-0"><span class="block break-words">{{ exp.name }}</span>{% if exp.core_theme %}<span class="text-sm text-stone-500">{{ exp.core_theme.name }}</span>{% endif %}</span>
+                    </li>
+                    {% else %}
+                    <li class="py-3 text-stone-500">Everything you planned for this chapter has happened.</li>
+                    {% endfor %}
+                </ul>
+                <a href="{{ url_for('time_buckets_view.manage') }}" class="link mt-3 inline-flex min-h-[44px] items-center text-sm">See all your chapters</a>
+                {% else %}
+                <p class="mt-4 leading-relaxed text-stone-600">{{ ai_chapter_empty_state | default('Give these years a name and a few things you want to have done in them.', true) }}</p>
+                <a href="{{ url_for('time_buckets_view.manage') if current_user.access_level >= 2 else url_for('settings.index') ~ '#pricing' }}" class="link mt-2 inline-flex min-h-[44px] items-center text-sm">{{ 'Plan this chapter' if current_user.access_level >= 2 else 'Part of Pro. See plans' }}</a>
+                {% endif %}
+            </section>
         </div>
     </div>
-    <div id="flow-toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-stone-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 transition-all duration-500 transform translate-y-20 opacity-0 z-[150] pointer-events-none">
-        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)] shrink-0"></div>
-        <span class="text-sm font-bold">Target reached — you're in the zone.</span>
-        <button onclick="stopSession(); document.getElementById('flow-toast').classList.add('translate-y-20','opacity-0');" class="pointer-events-auto shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors">
-            Finish →
-        </button>
-    </div>
+</div>
+</div>
 
+<div id="flow-toast" role="status" class="pointer-events-none fixed bottom-20 left-1/2 z-[150] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 translate-y-20 items-center gap-4 rounded bg-white px-5 py-3 text-stone-900 opacity-0 shadow-2xl transition-all duration-500 lg:bottom-10">
+    <span class="text-sm">You reached your time. Stay as long as you like.</span>
+    <button type="button" onclick="stopSession(); document.getElementById('flow-toast').classList.add('translate-y-20','opacity-0');" class="btn btn-outline pointer-events-auto">Finish</button>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -646,29 +316,9 @@
             return response.json();
         }
 
-        // --- CLOCKS (Your original logic) ---
-        function updateClocks() {
-            const now = new Date();
-            document.getElementById('digital-clock').innerText = now.toLocaleTimeString('en-GB', { hour12: false });
-
-            const sec = now.getSeconds();
-            const min = now.getMinutes();
-            const hour = now.getHours();
-
-            document.getElementById('sec').style.transform = `rotate(${(sec / 60) * 360}deg)`;
-            document.getElementById('min').style.transform = `rotate(${(min / 60) * 360 + (sec / 60) * 6}deg)`;
-            document.getElementById('hour').style.transform = `rotate(${(hour / 12) * 360 + (min / 60) * 30}deg)`;
-            
-            const options = { weekday: 'short', month: 'short', day: 'numeric' };
-            document.getElementById('date-label').innerText = now.toLocaleDateString('en-US', options);
-        }
-        setInterval(updateClocks, 1000);
-        updateClocks();
-
         // --- HABITS API SYNC ---
         async function interactWithHabit(habitId, action) {
-            const wrapper = document.querySelector(`#habit-card-${habitId}`).closest('.habit-row-item');
-            const card = document.getElementById(`habit-card-${habitId}`);
+            const wrapper = document.getElementById(`habit-card-${habitId}`);
             const countDisplay = document.getElementById(`count-display-${habitId}`);
             const minusBtn = document.getElementById(`minus-btn-${habitId}`);
             const targetCount = parseInt(wrapper.dataset.target || 1);
@@ -698,90 +348,20 @@
                 updateDoneToday();
                 updateNextCard(habitId, data);
                 
-                const iconBox = document.getElementById(`habit-icon-${habitId}`);
-                const nameEl = document.getElementById(`habit-name-${habitId}`);
-                const identityEl = document.getElementById(`habit-identity-${habitId}`);
-
-                const theme = wrapper.dataset.theme || 'indigo';
                 const done = data.habit_status === 'COMPLETED';
+                document.getElementById(`habit-check-${habitId}`).setAttribute('aria-pressed', done);
+                document.getElementById(`rhythm-${habitId}`).innerText = data.rhythm.label;
+                wrapper.querySelector('.day-marks').innerHTML = '<i></i>'.repeat(data.rhythm.month);
+                document.getElementById(`habit-extra-${habitId}`)?.classList.toggle('hidden', done);
 
-                const pill = document.getElementById(`rhythm-${habitId}`);
-                pill.innerText = data.rhythm.label;
-                pill.className = 'text-[11px] font-bold px-2 py-1 rounded-lg border whitespace-nowrap ' + (done
-                    ? `text-${theme}-700 bg-${theme}-100 border-${theme}-200`
-                    : 'text-stone-500 bg-stone-50 border-stone-200');
-
-                const extra = document.getElementById(`habit-extra-${habitId}`);
-                if (extra) extra.classList.toggle('hidden', done);
-
-                // Update Card Layout Classes without breaking Flex-col
-                card.className = `flex flex-col p-4 border rounded-2xl transition-all group ${targetCount === 1 ? 'cursor-pointer' : ''}`;
-                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center transition-colors";
-                nameEl.className = "text-sm font-bold";
-                if (identityEl) identityEl.className = "text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border transition-colors shadow-sm cursor-help";
-
-                // Apply Colors
-                if (done) {
-                    card.classList.add(`bg-${theme}-50/50`, `border-${theme}-100`);
-                    iconBox.classList.add(`bg-${theme}-600`, `text-white`);
-                    nameEl.classList.add(`text-${theme}-900`);
-                    if (identityEl) identityEl.classList.add(`bg-${theme}-100/50`, `text-${theme}-600`, `border-${theme}-200`);
-                } else {
-                    card.classList.add('bg-white', 'border-stone-100', `hover:border-${theme}-200`);
-                    iconBox.classList.add('bg-stone-50', 'text-stone-400', `group-hover:bg-${theme}-50`, `group-hover:text-${theme}-600`);
-                    nameEl.classList.add('text-stone-800');
-                    if (identityEl) identityEl.classList.add(`bg-${theme}-50`, `text-${theme}-600`, `border-${theme}-200`, `group-hover:bg-${theme}-100`);
-                }
-
-                // AI Insight Update (Driven purely by the API response)
-                const aiContainer = document.getElementById(`ai-note-container-${habitId}`);
-                const aiText = document.getElementById(`ai-text-${habitId}`);
-                const aiIcon = document.getElementById(`ai-icon-${habitId}`);
-                
-                if (data.ai_insight) {
-                    if (aiContainer) aiContainer.classList.remove('hidden');
-                    if (aiText) aiText.innerText = data.ai_insight;
-                    
-                    if (done) {
-                        if (aiIcon) {
-                            aiIcon.classList.remove('text-indigo-400', 'text-amber-500');
-                            aiIcon.classList.add('text-emerald-500');
-                        }
-                        if (aiText) {
-                            aiText.classList.remove('text-stone-500', 'font-medium');
-                            aiText.classList.add('text-emerald-700', 'font-bold');
-                        }
-                    } else {
-                        if (aiIcon) {
-                            aiIcon.classList.add('text-indigo-400');
-                            aiIcon.classList.remove('text-emerald-500');
-                        }
-                        if (aiText) {
-                            aiText.classList.add('text-stone-500', 'font-medium');
-                            aiText.classList.remove('text-emerald-700', 'font-bold');
-                        }
-                    }
-                } else {
-                    if (aiContainer) aiContainer.classList.add('hidden');
-                }
+                document.getElementById(`ai-note-container-${habitId}`).classList.toggle('hidden', !data.ai_insight);
+                document.getElementById(`ai-text-${habitId}`).innerText = data.ai_insight || '';
             }
         }
 
         function switchHabitTab(tab) {
-            const dailyBtn = document.getElementById('tab-daily');
-            const weeklyBtn = document.getElementById('tab-weekly');
-            
-            // The sleek, frameless classes
-            const activeClass = "text-[10px] font-bold uppercase tracking-widest text-indigo-600 transition-colors";
-            const inactiveClass = "text-[10px] font-bold uppercase tracking-widest text-stone-400 hover:text-stone-600 transition-colors";
-
-            if (tab === 'DAILY') {
-                dailyBtn.className = activeClass;
-                weeklyBtn.className = inactiveClass;
-            } else {
-                weeklyBtn.className = activeClass;
-                dailyBtn.className = inactiveClass;
-            }
+            document.getElementById('tab-daily').setAttribute('aria-pressed', tab === 'DAILY');
+            document.getElementById('tab-weekly').setAttribute('aria-pressed', tab === 'WEEKLY');
 
             // Show/Hide rows based on their data-freq attribute
             document.querySelectorAll('.habit-row-item').forEach(row => {
@@ -844,7 +424,7 @@
 
         // The timer is the only thing on screen that asks for anything while it runs
         function showTimer() {
-            ['next-up', 'invite', 'welcome-back', 'deep-work-start', 'deep-work-heading', 'deep-work-done'].forEach(id => {
+            ['next-up', 'invite', 'welcome-back', 'deep-work-start', 'deep-work-done'].forEach(id => {
                 document.getElementById(id)?.classList.add('hidden');
             });
             document.getElementById('deep-work-timer').classList.remove('hidden');
@@ -914,7 +494,9 @@
             document.getElementById('focus-overlay').classList.add('opacity-0', 'pointer-events-none');
             document.getElementById('deep-work-timer')?.classList.add('hidden');
             document.getElementById('deep-work-start')?.classList.add('hidden');
-            document.getElementById('deep-work-done').classList.remove('hidden');
+            const card = document.getElementById('deep-work-done');
+            card.classList.remove('hidden');
+            card.scrollIntoView({ block: 'nearest' });
         }
 
         let detailsSaving = Promise.resolve();
@@ -1006,12 +588,13 @@
         function toggleTaskDropdown() {
             const dropdown = document.getElementById('task-dropdown');
             isDropdownOpen = !isDropdownOpen;
+            document.getElementById('change-task-btn').setAttribute('aria-expanded', isDropdownOpen);
             if (isDropdownOpen) {
                 dropdown.classList.remove('hidden');
                 // Tiny delay to allow display:block to apply before animating opacity
-                setTimeout(() => dropdown.classList.remove('opacity-0', 'scale-95'), 10);
+                setTimeout(() => dropdown.classList.remove('opacity-0'), 10);
             } else {
-                dropdown.classList.add('opacity-0', 'scale-95');
+                dropdown.classList.add('opacity-0');
                 setTimeout(() => dropdown.classList.add('hidden'), 150);
             }
         }
@@ -1032,13 +615,14 @@
                 
                 const button = document.createElement('button');
                 button.onclick = () => selectTask(idx);
-                button.className = `w-full text-left px-4 py-3 rounded-xl flex items-center justify-between transition-colors ${isSelected ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-stone-50 text-stone-700'}`;
+                button.type = 'button';
+                button.className = `flex min-h-[44px] w-full items-center justify-between gap-4 rounded px-3 py-2 text-left ${isSelected ? 'bg-stone-100' : 'hover:bg-stone-50'}`;
                 button.innerHTML = `
-                    <div class="truncate pr-4">
-                        <span class="task-name block text-xs font-bold truncate"></span>
-                        <span class="task-identity block text-[9px] font-bold uppercase tracking-widest text-indigo-400 mt-0.5"></span>
-                    </div>
-                    <span class="text-[10px] font-bold px-2 py-1 rounded-md ${isSelected ? 'bg-indigo-100' : 'bg-stone-100 text-stone-400'}">${min}m</span>
+                    <span class="min-w-0">
+                        <span class="task-name block truncate"></span>
+                        <span class="task-identity block text-sm text-stone-500"></span>
+                    </span>
+                    <span class="shrink-0 text-sm text-stone-500">${min} min</span>
                 `;
                 button.querySelector('.task-name').textContent = session.name;
                 button.querySelector('.task-identity').textContent = session.identity;
@@ -1084,30 +668,21 @@
                 const elapsedLabel = document.getElementById('timer-elapsed-label');
                 if (elapsedLabel) {
                     const elapsedMins = Math.floor(elapsed / 60);
-                    elapsedLabel.textContent = elapsed > 0 ? `${elapsedMins}m done` : '';
+                    elapsedLabel.textContent = elapsed > 0 ? `${elapsedMins} min done` : '';
                 }
+
+                document.getElementById('timer-bar').style.width = `${Math.min(100, (elapsed / current.durationSeconds) * 100)}%`;
 
                 if (remainingSeconds <= 0) {
                     // FLOW STATE OVERTIME LOGIC
                     const overtimeSeconds = Math.abs(remainingSeconds);
                     document.getElementById('timer-display').textContent = '+' + formatTimer(overtimeSeconds);
                     
-                    const displayEl = document.getElementById('timer-display');
-                    if (!displayEl.classList.contains('text-emerald-500')) {
-                        displayEl.classList.remove('text-stone-900');
-                        displayEl.classList.add('text-emerald-500');
-                    }
+                    document.getElementById('timer-display').classList.add('text-amber-400');
 
                     if (!current.notifiedFlow) {
                         showFlowToast();
                         current.notifiedFlow = true;
-                        // Also make the End Session button more prominent
-                        const endBtn = document.getElementById('end-session-btn');
-                        if (endBtn) {
-                            endBtn.style.opacity = '1';
-                            endBtn.style.pointerEvents = 'auto';
-                            endBtn.className = 'w-1/3 py-4 border-2 border-emerald-400 text-emerald-600 rounded-2xl font-bold text-[10px] uppercase hover:bg-emerald-50 transition-all animate-pulse';
-                        }
                     }
                 } else {
                     // NORMAL COUNTDOWN
@@ -1117,11 +692,11 @@
                 current.status = data.data.status;
                 
                 if (current.status === 'IN_PROGRESS') {
-                    document.getElementById('pause-btn-text').textContent = 'Pause Session';
+                    document.getElementById('pause-btn-text').textContent = 'Pause';
                 } else if (current.status === 'NOT_STARTED') {
-                    document.getElementById('pause-btn-text').textContent = 'Start Session';
+                    document.getElementById('pause-btn-text').textContent = 'Start';
                 } else {
-                    document.getElementById('pause-btn-text').textContent = 'Resume Session';
+                    document.getElementById('pause-btn-text').textContent = 'Resume';
                 }
                 
                 clearTimeout(syncTimeout);
@@ -1145,7 +720,7 @@
             
             document.getElementById('session-title').textContent = current.name;
             document.getElementById('current-session-id').value = current.id;
-            document.getElementById('session-identity').textContent = current.identity;
+            document.getElementById('session-identity').textContent = current.identity ? `, ${current.identity}` : '';
 
             // Without a name there is room to type one, now or never
             const unnamed = current.name === defaultSessionName && current.status !== 'NOT_STARTED';
@@ -1157,64 +732,53 @@
             if (intentionContainer) {
                 const textSpan = intentionContainer.querySelector('span');
                 if (current.ai_intention) {
-                    intentionContainer.style.display = 'flex';
+                    intentionContainer.style.display = 'block';
                     textSpan.textContent = current.ai_intention;
                 } else {
                     intentionContainer.style.display = 'none';
                 }
             }
             
-            // Reset text colors on load
-            document.getElementById('timer-display').classList.remove('text-emerald-500');
-            document.getElementById('timer-display').classList.add('text-stone-900');
-            
+            document.getElementById('timer-display').classList.remove('text-amber-400');
+
             const totalMins = Math.round(current.durationSeconds / 60);
-            document.getElementById('timer-total-label').textContent = `${totalMins} MIN SESSION`;
+            document.getElementById('timer-total-label').textContent = `of ${totalMins} min`;
             
             const card = document.getElementById('deep-work-card');
             const overlay = document.getElementById('focus-overlay');
-            const mainBtn = document.getElementById('main-timer-btn');
             const endBtn = document.getElementById('end-session-btn');
             const btnText = document.getElementById('pause-btn-text');
             const changeTaskBtn = document.getElementById('change-task-btn');
             const theaterBtn = document.getElementById('theater-toggle-btn');
             
             if (current.status === 'IN_PROGRESS') {
-                btnText.textContent = 'Pause Session';
-                mainBtn.className = "w-2/3 bg-amber-500 text-white py-4 rounded-2xl font-bold text-base hover:bg-amber-600 transition-all shadow-xl shadow-amber-200/50";
+                btnText.textContent = 'Pause';
                 
                 // Show End Button while running
                 endBtn.style.opacity = '1';
                 endBtn.style.pointerEvents = 'auto';
                 
                 // Hide Change Task Button
-                if (changeTaskBtn) { changeTaskBtn.style.opacity = '0'; changeTaskBtn.style.pointerEvents = 'none'; }
+                if (changeTaskBtn) { changeTaskBtn.classList.add('hidden'); }
 
                 // Manage Theater Mode Toggle Button
                 if (theaterBtn) {
                     theaterBtn.classList.remove('hidden');
-                    theaterBtn.innerHTML = isTheaterMode 
-                        // Minimize Icon
-                        ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>'
-                        // Maximize Icon
-                        : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+                    theaterBtn.textContent = isTheaterMode ? 'Show the rest' : 'Hide the rest';
                 }
 
                 if (isTheaterMode) {
                     // Dim Background (Full Focus)
-                    card.classList.remove('border-stone-100');
-                    card.classList.add('border-indigo-200', 'ring-4', 'ring-indigo-50', 'z-[110]', 'scale-[1.02]');
+                    card.classList.add('z-[110]');
                     overlay.classList.remove('opacity-0', 'pointer-events-none');
                 } else {
                     // Peek Mode (Normal Dashboard Layout)
-                    card.classList.add('border-stone-100');
-                    card.classList.remove('border-indigo-200', 'ring-4', 'ring-indigo-50', 'z-[110]', 'scale-[1.02]');
+                    card.classList.remove('z-[110]');
                     overlay.classList.add('opacity-0', 'pointer-events-none');
                 }
 
             } else {
-                btnText.textContent = (current.status === 'NOT_STARTED') ? 'Start Session' : 'Resume Session';
-                mainBtn.className = "w-2/3 bg-[#1A1C1E] text-white py-4 rounded-2xl font-bold text-base hover:bg-stone-800 transition-all shadow-xl shadow-stone-200";
+                btnText.textContent = (current.status === 'NOT_STARTED') ? 'Start' : 'Resume';
                 
                 // Reset Theater Mode so it pops back up automatically on the next start
                 isTheaterMode = true; 
@@ -1223,11 +787,10 @@
                 endBtn.style.opacity = (current.status === 'PAUSED') ? '1' : '0';
                 endBtn.style.pointerEvents = (current.status === 'PAUSED') ? 'auto' : 'none';
                 
-                if (changeTaskBtn) { changeTaskBtn.style.opacity = '1'; changeTaskBtn.style.pointerEvents = 'auto'; }
+                if (changeTaskBtn) { changeTaskBtn.classList.toggle('hidden', sessionQueue.length < 2); }
 
                 // Always remove theater mode visuals when paused/stopped
-                card.classList.add('border-stone-100');
-                card.classList.remove('border-indigo-200', 'ring-4', 'ring-indigo-50', 'z-[110]', 'scale-[1.02]');
+                card.classList.remove('z-[110]');
                 overlay.classList.add('opacity-0', 'pointer-events-none');
             }
 
@@ -1255,24 +818,14 @@
             }
         });
 
-        // Watch for typing to toggle the Send button and hide the hint
+        // Watch for typing to show the Save button in place of the hint
         const captureChoices = document.getElementById('capture-choices');
 
         thoughtInput.addEventListener('input', function() {
             captureChoices.classList.toggle('hidden', !this.value.trim());
-            if (this.value.trim().length > 0) {
-                // Show button, hide hint
-                sendBtn.classList.remove('opacity-0', 'scale-90', 'pointer-events-none');
-                sendBtn.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
-                shortcutHint.classList.remove('opacity-70');
-                shortcutHint.classList.add('opacity-0');
-            } else {
-                // Hide button, show hint
-                sendBtn.classList.add('opacity-0', 'scale-90', 'pointer-events-none');
-                sendBtn.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
-                shortcutHint.classList.remove('opacity-0');
-                shortcutHint.classList.add('opacity-70'); // Bring the hint back
-            }
+            const empty = !this.value.trim();
+            sendBtn.classList.toggle('hidden', empty);
+            shortcutHint.classList.toggle('md:block', empty);
         });
 
         // Enter and the send button keep it in the inbox. The choices turn it into something else.

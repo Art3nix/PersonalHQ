@@ -1,3 +1,73 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    @apply bg-white font-sans text-stone-900 antialiased;
+  }
+
+  /* Keyboard users always see where they are */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-amber-500;
+  }
+
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: theme('colors.stone.300') transparent; }
+
+  ::selection {
+    @apply bg-amber-200 text-stone-900;
+  }
+
+  ::placeholder { @apply text-stone-400 opacity-100; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* One primary action per area. The rest are outlined or quiet. */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded border border-transparent px-5 py-2.5 text-center text-sm font-bold transition-colors disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-outline { @apply border-stone-300 bg-white text-stone-900 hover:border-stone-900; }
+  .btn-quiet { @apply px-2 text-stone-500 hover:text-stone-900 hover:underline underline-offset-4; }
+
+  /* The same buttons on dark green */
+  .btn-light { @apply bg-stone-50 text-stone-900 hover:bg-white; }
+  .btn-outline-light { @apply border-brand-400 text-stone-50 hover:border-stone-50; }
+
+  .field {
+    @apply min-h-[44px] w-full rounded border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600;
+  }
+
+  .link { @apply font-bold underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900; }
+
+  .skip-link {
+    @apply fixed left-4 top-4 z-[300] -translate-y-24 rounded bg-white px-4 py-3 text-sm font-bold text-stone-900 focus:translate-y-0;
+  }
+
+  /* One mark per day that happened. Days that did not are simply not drawn. */
+  .day-marks { gap: 4px; }
+  .day-marks i { @apply h-4 bg-amber-500; width: 2px; }
+  .day-marks-tall { gap: 7px; }
+  .day-marks-tall i { @apply h-8; }
+
+  .figures { font-variant-numeric: tabular-nums; }
+}
+
+/* Panels wait just outside the screen, so their shadow must not reach back in */
+.translate-x-full, .translate-x-full * { box-shadow: none !important; }
+
+/* iPhones zoom in on fields with text under 16px */
+@media (max-width: 1023px) {
+  :is(input, select, textarea):is(.text-sm, .text-xs) { font-size: 1rem; }
+}

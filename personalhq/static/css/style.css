@@ -1,52 +1,15 @@
-/* ── Typography ──────────────────────────────────────────────────────────
-   Plus Jakarta Sans is loaded from /static/fonts/ (self-hosted).
-   Run scripts/download_fonts.sh to populate the fonts directory.
-   Until then, the page falls back to the system font stack below.
-   ─────────────────────────────────────────────────────────────────────── */
+/* Hanken Grotesk, self-hosted (SIL Open Font License, see /static/fonts/) */
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Hanken Grotesk';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/static/fonts/PlusJakartaSans-VariableFont_wght.woff2') format('woff2');
+  src: url('/static/fonts/hanken-grotesk.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url('/static/fonts/JetBrainsMono-Regular.woff2') format('woff2');
-}
-
-body {
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
-               BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-}
-
-.mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
-               Monaco, Consolas, monospace;
-}
-
-/* * Global Application Styles for Kairos
- * Tailwind CSS handles the layout; this file handles custom overrides, 
- * font features, and specific animations.
- */
-
-/* Core typography and background */
-body { 
-    font-family: 'Plus Jakarta Sans', sans-serif; 
-    background-color: #FDFDFB; 
-    color: #1A1C1E; 
-}
-
-/* * Focus Timer 
- * tabular-nums ensures the numbers don't jump around left/right as the timer ticks down.
- */
-.timer-font { 
-    font-variant-numeric: tabular-nums; 
-    letter-spacing: -0.05em; 
+/* Digits that change in place, such as the timer, keep their width */
+.mono, .timer-font {
+  font-variant-numeric: tabular-nums;
 }
 
 /* * Flash Message Animations 

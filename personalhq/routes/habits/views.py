@@ -170,7 +170,7 @@ def habit_calendar():
         'icon': h.icon,
         'target': h.target_count, 
         'freq': h.frequency.name,
-        'theme': h.identity.color if h.identity and h.identity.color else 'indigo'
+        'theme': h.identity.color if h.identity and h.identity.color else 'brand'
     } for h in active_habits]
 
     date_habit_logs = defaultdict(list)
@@ -181,7 +181,7 @@ def habit_calendar():
     for d_str, day_logs in date_habit_logs.items():
         for log in day_logs:
             identity = log.habit.identity
-            day_dots[d_str].add(identity.color if identity and identity.color else 'indigo')
+            day_dots[d_str].add(identity.color if identity and identity.color else 'brand')
 
     days_shown_up = len(date_habit_logs)
 
@@ -198,12 +198,12 @@ def habit_calendar():
     if identity_counts:
         top_identity = max(identity_counts, key=identity_counts.get)
         top_identity_name = top_identity.name
-        top_identity_color = top_identity.color or "indigo"
+        top_identity_color = top_identity.color or "brand"
         top_identity_score = identity_counts[top_identity]
     elif len(selected_habits) == 1:
         # Fallback if filtered to 1 habit but no logs exist yet
         top_identity_name = selected_habits[0].identity.name if selected_habits[0].identity else "Unassigned"
-        top_identity_color = selected_habits[0].identity.color if selected_habits[0].identity and selected_habits[0].identity.color else "indigo"
+        top_identity_color = selected_habits[0].identity.color if selected_habits[0].identity and selected_habits[0].identity.color else "brand"
 
     calendar_data = []
     for week in cal:

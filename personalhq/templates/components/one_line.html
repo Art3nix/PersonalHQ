@@ -1,10 +1,9 @@
 {# Adds something with one line of text. Everything else can be filled in later. #}
 {% macro one_line(to, label, placeholder, button) %}
-<form action="{{ url_for('capture.add_from_form') }}" method="POST" class="mb-10 flex flex-wrap gap-3">
+<form action="{{ url_for('capture.add_from_form') }}" method="POST" class="mb-10 flex gap-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <input type="hidden" name="to" value="{{ to }}"/>
-    <input type="text" name="content" required autocomplete="off" aria-label="{{ label }}" placeholder="{{ placeholder }}"
-           class="flex-1 min-w-[14rem] bg-white border border-stone-200 rounded-xl py-3 px-4 text-sm font-medium text-stone-900 outline-none focus:border-indigo-500">
-    <button class="px-5 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-700 transition-colors">{{ button }}</button>
+    <input type="text" name="content" required autocomplete="off" aria-label="{{ label }}" placeholder="{{ placeholder }}" class="field min-w-0 flex-1">
+    <button class="btn btn-primary shrink-0">{{ button }}</button>
 </form>
 {% endmacro %}
