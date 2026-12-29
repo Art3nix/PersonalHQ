@@ -19,19 +19,18 @@ def index():
             last_name = request.form.get('last_name', '').strip()
             timezone = request.form.get('timezone', 'UTC').strip()
             
-            # Safely extract and validate the reset hour
-            try:
-                day_reset_hour = int(request.form.get('day_reset_hour', 0))
-                if not 0 <= day_reset_hour <= 23:
-                    day_reset_hour = 0
-            except ValueError:
-                day_reset_hour = 0
+            # Anything that is not an hour means automatic, which keeps the current hour for now
+            day_reset_hour = request.form.get('day_reset_hour', type=int)
+            if day_reset_hour is not None and not 0 <= day_reset_hour <= 23:
+                day_reset_hour = None
 
             if first_name and last_name:
                 current_user.first_name = first_name
                 current_user.last_name = last_name
                 current_user.timezone = timezone
-                current_user.day_reset_hour = day_reset_hour
+                current_user.day_reset_auto = day_reset_hour is None
+                if day_reset_hour is not None:
+                    current_user.day_reset_hour = day_reset_hour
                 db.session.commit()
                 flash('Profile updated successfully.', 'success')
             else:
@@ -93,5 +92,9 @@ def index():
         'America/Toronto', 'America/Vancouver', 'Asia/Tokyo', 'Asia/Shanghai',
         'Asia/Dubai', 'Australia/Sydney', 'Pacific/Auckland'
     ]
+
+    # Without this the form would show, and save, UTC for anyone whose time zone is not listed
+    if current_user.timezone not in timezones:
+        timezones.insert(0, current_user.timezone)
 
     return render_template('settings/index.html', timezones=timezones)
