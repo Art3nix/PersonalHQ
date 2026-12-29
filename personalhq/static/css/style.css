@@ -12,28 +12,113 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* * Flash Message Animations 
- * A smooth drop-in effect for server-side notifications
- */
-@keyframes fadeInDown {
-    from {
-        opacity: 0;
-        transform: translate3d(0, -100%, 0);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-}
-
-.animate-fade-in-down {
-    animation: fadeInDown 0.4s ease-out forwards;
-}
-
 /* Custom Drag Handle for SortableJS (Focus Queue) */
 .drag-handle {
     cursor: grab;
 }
 .drag-handle:active {
     cursor: grabbing;
+}
+
+
+/* ── Motion ────────────────────────────────────────────────────────────────
+   Things people do many times a day answer at once. Movement is kept for what
+   opens, closes or changes place, so it is clear where it came from.
+   The curves are defined in input.css. */
+
+.btn, .icon-btn {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
+}
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled), .habit-check:active > span {
+    transform: scale(0.97);
+}
+.habit-check > span {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
+}
+
+/* Side panels. Pages open one by taking .translate-x-full away. */
+.sheet { transform: none; transition: visibility 0s; }
+.sheet > .modal-backdrop { transition: opacity 300ms var(--ease-out); }
+.sheet > :not(.modal-backdrop) { transition: transform 400ms var(--ease-drawer), opacity 200ms ease; }
+.sheet.translate-x-full { visibility: hidden; transform: none; transition: visibility 0s 250ms; }
+.sheet.translate-x-full > .modal-backdrop { opacity: 0; transition-duration: 250ms; }
+.sheet.translate-x-full > :not(.modal-backdrop) { transform: translateX(100%); transition-duration: 250ms; }
+
+/* The menu on phones comes from the other side */
+@media (max-width: 1023px) {
+    #main-sidebar { transform: translateX(-100%); visibility: hidden; transition: transform 250ms var(--ease-drawer), opacity 200ms ease, visibility 0s 250ms; }
+    #main-sidebar.mobile-open { transform: none; visibility: visible; transition: transform 350ms var(--ease-drawer), opacity 200ms ease, visibility 0s; }
+}
+
+/* Menus grow out of the button that opened them */
+.menu { transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+@starting-style { .menu { opacity: 0; transform: scale(0.97); } }
+
+/* Dialogs stay centred */
+.dialog-backdrop, .dialog-box { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style {
+    .dialog-backdrop { opacity: 0; }
+    .dialog-box { opacity: 0; transform: scale(0.97); }
+}
+dialog { opacity: 0; transform: scale(0.97); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), display 200ms allow-discrete, overlay 200ms allow-discrete; }
+dialog[open] { opacity: 1; transform: none; }
+dialog::backdrop { opacity: 0; transition: opacity 200ms var(--ease-out), display 200ms allow-discrete, overlay 200ms allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+    dialog[open] { opacity: 0; transform: scale(0.97); }
+    dialog[open]::backdrop { opacity: 0; }
+}
+
+/* Short messages at the top of the page */
+.toast { transition: opacity 220ms ease, transform 220ms var(--ease-out); }
+.toast.is-leaving { opacity: 0; transform: translateY(-8px); transition-duration: 160ms; }
+@starting-style { .toast { opacity: 0; transform: translateY(-12px); } }
+
+#flow-toast { transition: opacity 400ms ease, transform 400ms ease, visibility 0s; }
+#flow-toast.opacity-0 { visibility: hidden; transition: opacity 250ms ease, transform 250ms ease, visibility 0s 250ms; }
+
+/* What a button unfolds, and what takes the place of something else.
+   Nothing moves while the page itself is loading. */
+[data-ready] .reveal { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style { [data-ready] .reveal { opacity: 0; transform: translateY(-4px); } }
+
+@supports selector(::details-content) {
+    :root { interpolate-size: allow-keywords; }
+    details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
+    details[open]::details-content { height: auto; opacity: 1; }
+}
+
+/* A day that was just counted draws its own mark */
+.day-marks .is-new { transform-origin: bottom; animation: draw-mark 300ms var(--ease-out) both; }
+@keyframes draw-mark { from { opacity: 0; transform: scaleY(0.2); } }
+
+/* Landing page. The picture is visible from the first moment, it only settles into place. */
+.rise { animation: rise 800ms var(--ease-out); }
+@keyframes rise { from { transform: translateY(32px); } }
+.draw i { transform-origin: bottom; transition: transform 300ms var(--ease-out), opacity 200ms ease; }
+.draw.is-waiting i { opacity: 0; transform: scaleY(0.2); }
+.draw-bar { transition: transform 900ms var(--ease-out); }
+.draw-bar.is-waiting { transform: scaleX(0); }
+
+/* Buttons that appear on hover also appear for keyboards, and always on touch screens */
+.group-hover\:opacity-100:focus-within { opacity: 1; }
+@media (hover: none) { .group-hover\:opacity-100 { opacity: 1; } }
+
+/* Less motion: things still fade, nothing travels */
+@media (prefers-reduced-motion: reduce) and (max-width: 1023px) {
+    #main-sidebar, #main-sidebar.mobile-open { transform: none; }
+    #main-sidebar:not(.mobile-open) { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .habit-check:active > span { transform: none; }
+    .sheet.translate-x-full > :not(.modal-backdrop) { transform: none; opacity: 0; }
+    #cal-breakdown-panel { transition: none !important; }
+    #flow-toast, #flow-toast.opacity-0 { transition-property: opacity, visibility; }
+    .toast.is-leaving { transform: none; }
+    .day-marks .is-new, .rise { animation: none; }
+    .transition-transform, .animate-ping { transition: none; animation: none; }
+    @starting-style {
+        .menu, .dialog-box, .toast, [data-ready] .reveal, dialog[open] { transform: none; }
+    }
 }

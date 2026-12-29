@@ -4,7 +4,7 @@
 
 {% block app_content %}
 {% from "components/capture_choices.html" import capture_choices %}
-<div id="focus-overlay" class="pointer-events-none fixed inset-0 z-[100] bg-brand-950/95 opacity-0 transition-opacity duration-500"></div>
+<div id="focus-overlay" class="pointer-events-none fixed inset-0 z-[100] bg-brand-950/95 opacity-0 transition-opacity duration-300 ease-out"></div>
 
 <div id="dashboard-content-row" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
 <div class="mx-auto w-full max-w-6xl px-5 pb-16 pt-5 sm:px-8 lg:px-12 lg:pt-8">
@@ -94,7 +94,7 @@
                 {% elif (habits or suggestions) and not session_running %}
                 <div id="next-up" class="mt-8 border-t-2 border-amber-500 bg-stone-50 p-6 sm:p-8">
                     {% for item in suggestions %}
-                    <div class="next-card {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
+                    <div class="next-card reveal {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
                         <p class="text-sm text-stone-500">{{ item.reason }}</p>
                         <h2 class="mt-2 break-words text-4xl font-light tracking-tight sm:text-5xl">{{ item.title }}</h2>
                         {% if item.habit and (item.habit.trigger or item.habit.tiny_version) %}
@@ -122,7 +122,7 @@
                         </div>
                     </div>
                     {% endfor %}
-                    <div id="next-done" class="{% if suggestions %}hidden{% endif %}" aria-live="polite">
+                    <div id="next-done" class="reveal {% if suggestions %}hidden{% endif %}" aria-live="polite">
                         <h2 id="next-done-title" class="text-3xl font-light tracking-tight">That is enough for today.</h2>
                         <p id="next-done-text" class="mt-2 text-stone-600">Close the app with a clear conscience.</p>
                         <button type="button" id="next-more" onclick="showNextCard()" class="btn btn-outline mt-6 hidden">One more, if you feel like it</button>
@@ -142,7 +142,7 @@
                                 <div class="relative -mr-2 -mt-1 flex">
                                     <button type="button" id="change-task-btn" onclick="toggleTaskDropdown()" aria-expanded="false" aria-controls="task-dropdown" class="btn text-stone-300 hover:text-white">Change task <i data-lucide="chevron-down" class="h-4 w-4"></i></button>
                                     <button type="button" id="theater-toggle-btn" onclick="toggleTheaterMode()" class="btn hidden text-stone-300 hover:text-white">Show the rest</button>
-                                    <div id="task-dropdown" class="absolute right-0 top-full z-[60] hidden w-72 rounded bg-white p-2 text-stone-900 opacity-0 shadow-2xl transition-opacity duration-150">
+                                    <div id="task-dropdown" class="menu absolute right-0 top-full z-[60] hidden w-72 origin-top-right rounded bg-white p-2 text-stone-900 shadow-2xl">
                                         <div id="task-dropdown-list"></div>
                                     </div>
                                 </div>
@@ -155,7 +155,7 @@
                             <p id="ai-focus-intention-text" style="display: none;" class="mt-3 max-w-xl text-stone-300"><span></span></p>
 
                             <p id="timer-display" class="figures mt-8 text-6xl font-light tracking-tight sm:text-8xl" role="timer">00:00:00</p>
-                            <div class="mt-6 h-0.5 w-full bg-white/15"><div id="timer-bar" class="h-full w-0 bg-amber-400 transition-[width] duration-1000 ease-linear"></div></div>
+                            <div class="mt-6 h-0.5 w-full bg-white/15"><div id="timer-bar" style="transform: scaleX(0)" class="h-full w-full origin-left bg-amber-400 transition-transform duration-1000 ease-linear"></div></div>
                             <p class="mt-3 flex justify-between text-sm text-stone-300"><span id="timer-elapsed-label"></span><span id="timer-total-label"></span></p>
 
                             <div class="mt-8 flex flex-wrap gap-3" id="timer-controls">
@@ -293,7 +293,7 @@
 </div>
 </div>
 
-<div id="flow-toast" role="status" class="pointer-events-none fixed bottom-20 left-1/2 z-[150] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 translate-y-20 items-center gap-4 rounded bg-white px-5 py-3 text-stone-900 opacity-0 shadow-2xl transition-all duration-500 lg:bottom-10">
+<div id="flow-toast" role="status" class="pointer-events-none fixed bottom-20 left-1/2 z-[150] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 translate-y-20 items-center gap-4 rounded bg-white px-5 py-3 text-stone-900 opacity-0 shadow-2xl lg:bottom-10">
     <span class="text-sm">You reached your time. Stay as long as you like.</span>
     <button type="button" onclick="stopSession(); document.getElementById('flow-toast').classList.add('translate-y-20','opacity-0');" class="btn btn-outline pointer-events-auto">Finish</button>
 </div>
@@ -351,7 +351,10 @@
                 const done = data.habit_status === 'COMPLETED';
                 document.getElementById(`habit-check-${habitId}`).setAttribute('aria-pressed', done);
                 document.getElementById(`rhythm-${habitId}`).innerText = data.rhythm.label;
-                wrapper.querySelector('.day-marks').innerHTML = '<i></i>'.repeat(data.rhythm.month);
+                const marks = wrapper.querySelector('.day-marks');
+                const before = marks.children.length;
+                marks.innerHTML = '<i></i>'.repeat(data.rhythm.month);
+                if (data.rhythm.month > before) marks.lastElementChild.classList.add('is-new');
                 document.getElementById(`habit-extra-${habitId}`)?.classList.toggle('hidden', done);
 
                 document.getElementById(`ai-note-container-${habitId}`).classList.toggle('hidden', !data.ai_insight);
@@ -589,14 +592,7 @@
             const dropdown = document.getElementById('task-dropdown');
             isDropdownOpen = !isDropdownOpen;
             document.getElementById('change-task-btn').setAttribute('aria-expanded', isDropdownOpen);
-            if (isDropdownOpen) {
-                dropdown.classList.remove('hidden');
-                // Tiny delay to allow display:block to apply before animating opacity
-                setTimeout(() => dropdown.classList.remove('opacity-0'), 10);
-            } else {
-                dropdown.classList.add('opacity-0');
-                setTimeout(() => dropdown.classList.add('hidden'), 150);
-            }
+            dropdown.classList.toggle('hidden', !isDropdownOpen);
         }
 
         function selectTask(index) {
@@ -671,7 +667,7 @@
                     elapsedLabel.textContent = elapsed > 0 ? `${elapsedMins} min done` : '';
                 }
 
-                document.getElementById('timer-bar').style.width = `${Math.min(100, (elapsed / current.durationSeconds) * 100)}%`;
+                document.getElementById('timer-bar').style.transform = `scaleX(${Math.min(1, elapsed / current.durationSeconds)})`;
 
                 if (remainingSeconds <= 0) {
                     // FLOW STATE OVERTIME LOGIC

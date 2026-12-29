@@ -68,9 +68,7 @@
             </div>
             <div class="flex items-center gap-3">
                 {% if current_user.access_level >= 2 %}
-                    <button onclick="document.getElementById('ai-wizard-modal').classList.remove('hidden')" class="bg-brand-50 text-brand-600 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-brand-100 transition-all border border-brand-100 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                        Suggest with AI
+                    <button onclick="document.getElementById('ai-wizard-modal').classList.remove('hidden')" class="btn btn-outline">Suggest with AI
                     </button>
                     
                     <button onclick="document.getElementById('new-identity-modal').classList.remove('translate-x-full')" class="btn btn-primary">
@@ -85,10 +83,10 @@
             </div>
         </header>
 
-        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+        <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {% if identity_stats %}
                 {% for stat in identity_stats %}
-                <div class="bg-white border border-stone-200 rounded p-8 flex flex-col relative overflow-hidden group transition-all duration-300">
+                <div class="bg-white border border-stone-200 rounded p-8 flex flex-col relative overflow-hidden group transition-colors">
                     
 
                     <div class="relative z-10 flex justify-between items-start mb-8">
@@ -96,51 +94,38 @@
                             <span class="mb-3 block h-1 w-8 bg-{{ stat.model.color }}-500"></span>
                             <h2 class="text-2xl font-normal text-stone-900">{{ stat.model.name }}</h2>
                             {% if stat.model.description %}
-                                <p class="text-xs font-medium text-stone-500 mt-1 max-w-xs leading-relaxed">{{ stat.model.description }}</p>
+                                <p class="mt-1 max-w-xs text-stone-600">{{ stat.model.description }}</p>
                             {% endif %}
-                            <p class="text-xs font-bold text-stone-500 mt-2">{{ stat.total_evidence }} total votes cast</p>
+                            
                         </div>
                         
                         <div class="flex items-center gap-1 mt-1 -mr-2">
-                            <button type="button" data-id="{{ stat.model.id }}" data-name="{{ stat.model.name }}" data-desc="{{ stat.model.description or '' }}" data-color="{{ stat.model.color or 'stone' }}" onclick="openEditIdentityModal(this.dataset)" class="text-stone-400 hover:text-brand-500 hover:bg-white rounded-lg transition-colors p-2 " aria-label="Edit">
+                            <button type="button" data-id="{{ stat.model.id }}" data-name="{{ stat.model.name }}" data-desc="{{ stat.model.description or '' }}" data-color="{{ stat.model.color or 'stone' }}" onclick="openEditIdentityModal(this.dataset)" class="icon-btn" aria-label="Edit">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                             </button>
 
                             <form id="delete-identity-{{ stat.model.id }}" action="{{ url_for('identities_api.delete_identity', identity_id=stat.model.id) }}" method="POST" class="inline">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                <button type="button" data-form-id="delete-identity-{{ stat.model.id }}" data-item-name="{{ stat.model.name }}" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="text-stone-400 hover:text-red-500 hover:bg-white rounded-lg transition-colors p-2 " aria-label="Delete">
+                                <button type="button" data-form-id="delete-identity-{{ stat.model.id }}" data-item-name="{{ stat.model.name }}" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="icon-btn icon-btn-danger" aria-label="Delete">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                 </button>
                             </form>
                         </div>
                     </div>
 
-                    <div class="mt-auto border-t border-stone-200 pt-6">
-                        <div class="flex items-center justify-between mb-3">
-                            <p class="text-xs font-bold text-stone-500 ">Proof of Identity</p>
-                            <span class="text-xs font-bold px-2 py-0.5 rounded-md {% if stat.week_votes > 0 %}bg-stone-50 text-stone-700{% else %}bg-stone-100/50 text-stone-500{% endif %}">
-                                {{ stat.week_votes }} this week
-                            </span>
-                        </div>
-                        
-                        <div class="flex gap-2 flex-wrap">
+                    <div class="mt-auto border-t border-stone-200 pt-5">
+                        <p class="flex items-baseline gap-2"><span class="text-4xl font-light tracking-tight">{{ stat.total_evidence }}</span> <span class="text-sm text-stone-500">vote{{ '' if stat.total_evidence == 1 else 's' }} so far{% if stat.week_votes %}, {{ stat.week_votes }} this week{% endif %}</span></p>
+                        <ul class="mt-4 space-y-2 text-sm">
                             {% for habit in stat.model.habits %}
-                                <span class="bg-white/60 border border-stone-200 text-stone-700 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 ">
-                                    <i data-lucide="{{ habit.icon }}" class="w-3.5 h-3.5"></i> {{ habit.name }}
-                                </span>
+                            <li class="flex items-center gap-3"><i data-lucide="{{ habit.icon }}" class="h-4 w-4 shrink-0 text-stone-400"></i>{{ habit.name }}</li>
                             {% endfor %}
-                            
                             {% if stat.focus_count > 0 %}
-                                <span class="bg-stone-50 border border-stone-200 text-stone-700 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 ">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                    {{ stat.focus_count }} Deep Work {% if stat.focus_count == 1 %}Session{% else %}Sessions{% endif %}
-                                </span>
+                            <li class="flex items-center gap-3"><i data-lucide="timer" class="h-4 w-4 shrink-0 text-stone-400"></i>{{ stat.focus_count }} deep work session{{ '' if stat.focus_count == 1 else 's' }}</li>
                             {% endif %}
-                            
                             {% if not stat.model.habits and stat.focus_count == 0 %}
-                                <span class="text-xs font-bold text-stone-500 mt-1">No evidence yet</span>
+                            <li class="text-stone-500">Link a habit to this identity and its votes show up here.</li>
                             {% endif %}
-                        </div>
+                        </ul>
                     </div>
 
                     {% if stat.model.ai_insight %}
@@ -164,15 +149,15 @@
                     </p>
                     <div class="mt-6 grid grid-cols-3 gap-3 max-w-xs mx-auto">
                         <div class="bg-white border border-brand-100 rounded-xl p-3 text-center ">
-                            <span class="text-lg">🏃</span>
+                            <i data-lucide="footprints" class="mx-auto h-5 w-5 text-brand-700" aria-hidden="true"></i>
                             <p class="text-xs font-bold text-stone-500 mt-1">The Athlete</p>
                         </div>
                         <div class="bg-white border border-brand-100 rounded-xl p-3 text-center ">
-                            <span class="text-lg">✍️</span>
+                            <i data-lucide="pen-line" class="mx-auto h-5 w-5 text-brand-700" aria-hidden="true"></i>
                             <p class="text-xs font-bold text-stone-500 mt-1">The Writer</p>
                         </div>
                         <div class="bg-white border border-brand-100 rounded-xl p-3 text-center ">
-                            <span class="text-lg">🧠</span>
+                            <i data-lucide="hammer" class="mx-auto h-5 w-5 text-brand-700" aria-hidden="true"></i>
                             <p class="text-xs font-bold text-stone-500 mt-1">The Builder</p>
                         </div>
                     </div>
@@ -205,7 +190,7 @@
 
     </div>
 
-    <div id="new-identity-modal" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="new-identity-modal" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('new-identity-modal').classList.add('translate-x-full')"></div>
 
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -214,7 +199,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Define Identity</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Identity</p>
                 </div>
-                <button onclick="document.getElementById('new-identity-modal').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('new-identity-modal').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -272,10 +257,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">The Identity Framework</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="identity-pedagogy-new" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="identity-pedagogy-new" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-brand-300 mt-0.5">1</span>
                             <div>
@@ -302,7 +287,7 @@
             </div>
         </div>
     </div>
-    <div id="edit-identity-modal" class="hidden fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="edit-identity-modal" class="hidden sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-identity-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-identity-modal').classList.add('hidden'), 300);"></div>
 
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -311,7 +296,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Identity</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Identity</p>
                 </div>
-                <button onclick="document.getElementById('edit-identity-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-identity-modal').classList.add('hidden'), 300);" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('edit-identity-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-identity-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -351,10 +336,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">The Identity Framework</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="identity-pedagogy-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="identity-pedagogy-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-brand-300 mt-0.5">1</span>
                             <div>

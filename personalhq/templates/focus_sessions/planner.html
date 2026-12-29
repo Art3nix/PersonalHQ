@@ -134,7 +134,7 @@
 {% block app_content %}
 
     {% macro render_session(session, is_today=False, is_past=False) %}
-    <div data-id="{{ session.id }}" id="session-card-{{ session.id }}" class="bg-white border {% if session.status == SessionStatus.FINISHED %}border-emerald-200 bg-emerald-50/30{% else %}border-stone-100{% endif %} rounded-2xl p-5 transition-all group flex flex-col gap-4">
+    <div data-id="{{ session.id }}" id="session-card-{{ session.id }}" class="bg-white border {% if session.status == SessionStatus.FINISHED %}border-emerald-200 bg-emerald-50/30{% else %}border-stone-100{% endif %} rounded-2xl p-5 transition-colors group flex flex-col gap-4">
         
         <div class="flex w-full flex-wrap items-start gap-4 sm:flex-nowrap">
             {% if not is_past %}
@@ -158,12 +158,12 @@
             {% endif %}
 
             <div class="opacity-0 group-hover:opacity-100 transition-opacity ml-2 flex items-center gap-1 shrink-0">
-                <button type="button" data-id="{{ session.id }}" data-name="{{ session.name }}" data-date="{{ session.target_date.strftime('%Y-%m-%d') }}" data-duration="{{ session.target_duration_minutes }}" data-identity="{{ session.identity_id or '' }}" onclick="openEditSessionModal(this.dataset)" class="text-stone-300 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition-colors p-2" aria-label="Edit">
+                <button type="button" data-id="{{ session.id }}" data-name="{{ session.name }}" data-date="{{ session.target_date.strftime('%Y-%m-%d') }}" data-duration="{{ session.target_duration_minutes }}" data-identity="{{ session.identity_id or '' }}" onclick="openEditSessionModal(this.dataset)" class="icon-btn" aria-label="Edit">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                 </button>
                 <form id="delete-session-{{ session.id }}" action="{{ url_for('focus_api.delete_session', session_id=session.id) }}" method="POST" class="inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <button type="button" data-form-id="delete-session-{{ session.id }}" data-item-name="{{ session.name }}" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors p-2" aria-label="Delete">
+                    <button type="button" data-form-id="delete-session-{{ session.id }}" data-item-name="{{ session.name }}" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="icon-btn icon-btn-danger" aria-label="Delete">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                     </button>
                 </form>
@@ -293,10 +293,10 @@
                             <p class="text-xs font-medium text-stone-500 mt-0.5">The Focus Engine</p>
                         </div>
                     </div>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
 
-                <div id="planner-guide-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-5">
+                <div id="planner-guide-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-5">
                     <div class="flex items-start gap-3">
                         <span class="text-sm font-black text-brand-300 mt-0.5">1</span>
                         <div>
@@ -330,32 +330,23 @@
         </div>
         
         <aside tabindex="0" aria-label="On the side" class="w-[30%] border-l border-stone-100 bg-stone-50/20 overflow-y-auto custom-scrollbar p-10 pt-12">
-            <h3 class="mb-6 text-lg font-bold">Your focus so far</h3>
+            <h2 class="mb-6 text-lg font-bold">Your focus so far</h2>
             
             <div tabindex="0" role="group" aria-label="Your numbers" class="space-y-6">
-                <div class="bg-white border border-stone-100 p-6 rounded-2xl flex items-center gap-5">
-                    <div class="w-12 h-12 bg-brand-50 rounded-xl flex items-center justify-center text-brand-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-stone-400 ">All time</p>
-                        <p class="text-2xl font-normal text-stone-900">{{ stats.total_hours }} <span class="text-sm text-stone-400 font-bold">hrs</span></p>
-                    </div>
+                <div>
+                    <p class="text-sm text-stone-500">All time</p>
+                    <p class="mt-1 text-5xl font-light tracking-tight">{{ stats.total_hours }}</p>
+                    <p class="mt-1 text-sm text-stone-500">hours</p>
                 </div>
                 
-                <div class="bg-white border border-stone-100 p-6 rounded-2xl flex items-center gap-5">
-                    <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-stone-400 " title="Sessions finished in the last 7 days">Last 7 Days</p>
-                        <p class="text-2xl font-normal text-stone-900">{{ stats.week_completed }} <span class="text-sm text-stone-400 font-bold">session{{ '' if stats.week_completed == 1 else 's' }}</span></p>
-                    </div>
+                <div class="border-t border-stone-200 pt-6">
+                    <p class="text-sm text-stone-500">Last 7 days</p>
+                    <p class="mt-1 text-5xl font-light tracking-tight">{{ stats.week_completed }}</p>
+                    <p class="mt-1 text-sm text-stone-500">session{{ '' if stats.week_completed == 1 else 's' }}</p>
                 </div>
-                <div class="bg-white border border-stone-100 p-6 rounded-2xl ">
+                <div class="border-t border-stone-200 pt-6">
                     <div class="mb-4">
-                        <p class="text-xs font-bold text-stone-400 ">History</p>
-                        <h3 class="text-sm font-bold text-stone-900">The last 14 days</h3>
+                                                <h3 class="text-sm font-bold text-stone-900">The last 14 days</h3>
                     </div>
                     <div class="relative h-28 w-full">
                         <canvas id="sessionHistoryChart" data-sessions="{{ session_history_json | default('[]') }}"></canvas>
@@ -373,7 +364,7 @@
         </aside>
     </div>
 
-    <div id="slide-over-session" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="slide-over-session" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over-session').classList.add('translate-x-full')"></div>
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
@@ -381,7 +372,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Plan a session</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Deep Work</p>
                 </div>
-                <button onclick="document.getElementById('slide-over-session').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('slide-over-session').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -452,10 +443,10 @@
                                     <p class="text-xs font-medium text-stone-500 mt-0.5">The 4 Philosophies</p>
                                 </div>
                             </div>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
                         
-                        <div id="focus-philosophy-new" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                        <div id="focus-philosophy-new" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                             <div class="flex items-start gap-3">
                                 <span class="text-xs font-black text-brand-300 mt-0.5">1</span>
                                 <div>
@@ -498,10 +489,10 @@
                                     <p class="text-xs font-medium text-stone-500 mt-0.5">The Execution Rules</p>
                                 </div>
                             </div>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
                         
-                        <div id="focus-execution-new" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                        <div id="focus-execution-new" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                             <div class="flex items-start gap-3">
                                 <span class="text-xs font-black text-emerald-300 mt-0.5">1</span>
                                 <div>
@@ -530,7 +521,7 @@
         </div>
     </div>
 
-    <div id="edit-session-modal" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="edit-session-modal" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-session-modal').classList.add('translate-x-full')"></div>
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
@@ -538,7 +529,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Session</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Deep Work</p>
                 </div>
-                <button onclick="document.getElementById('edit-session-modal').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('edit-session-modal').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -609,10 +600,10 @@
                                     <p class="text-xs font-medium text-stone-500 mt-0.5">The 4 Philosophies</p>
                                 </div>
                             </div>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
                         
-                        <div id="focus-philosophy-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                        <div id="focus-philosophy-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                             <div class="flex items-start gap-3">
                                 <span class="text-xs font-black text-brand-300 mt-0.5">1</span>
                                 <div>
@@ -655,10 +646,10 @@
                                     <p class="text-xs font-medium text-stone-500 mt-0.5">The Execution Rules</p>
                                 </div>
                             </div>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
                         
-                        <div id="focus-execution-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                        <div id="focus-execution-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                             <div class="flex items-start gap-3">
                                 <span class="text-xs font-black text-emerald-300 mt-0.5">1</span>
                                 <div>

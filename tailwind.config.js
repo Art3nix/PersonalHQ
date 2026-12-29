@@ -45,12 +45,19 @@ const safelist = [];
 });
 
 module.exports = {
+  // A tap on a phone must not leave a hover style behind
+  future: { hoverOnlyWhenSupported: true },
   content: [
     './personalhq/templates/**/*.html',
     './personalhq/static/**/*.js',
   ],
   safelist,
   theme: {
+    // The same curves as the variables in input.css
+    transitionTimingFunction: {
+      DEFAULT: 'ease', linear: 'linear',
+      out: 'var(--ease-out)', 'in-out': 'var(--ease-in-out)', drawer: 'var(--ease-drawer)',
+    },
     fontFamily: {
       sans: ['"Hanken Grotesk"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
     },

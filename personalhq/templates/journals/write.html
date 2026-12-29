@@ -126,7 +126,7 @@
                     {% endif %}
                     
                     {% if active_prompt %}
-                    <div class="mb-10 p-8 bg-stone-50 border border-stone-200 rounded-3xl transition-all relative group">
+                    <div class="mb-10 p-8 bg-stone-50 border border-stone-200 rounded-3xl transition-colors relative group">
                         <div class="flex justify-between items-start mb-3">
                             <h3 class="text-xs font-bold text-stone-500 flex items-center gap-2">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -177,12 +177,12 @@
                         <div class="group relative">
                             <button type="button" 
                                     onclick="document.getElementById('write-guide').classList.toggle('hidden'); this.classList.toggle('opacity-100');" 
-                                    class="flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-stone-900 transition-all">
+                                    class="flex items-center gap-2 text-xs font-bold text-stone-500 hover:text-stone-900 transition-colors">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
                                 Open Writing Guide
                             </button>
 
-                            <div id="write-guide" class="hidden mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                            <div id="write-guide" class="reveal hidden mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 ">
                                 <div class="space-y-2">
                                     <h3 class="text-xs font-extrabold text-stone-900 ">Clear Your Mind</h3>
                                     <p class="text-xs font-medium text-stone-500 leading-relaxed">
@@ -249,10 +249,10 @@
                                     <p class="text-xs font-medium text-stone-500 mt-0.5">Sparking deeper reflection</p>
                                 </div>
                             </div>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
                         
-                        <div id="prompt-pedagogy-desk" class="hidden p-4 border-t border-stone-100 bg-white space-y-3">
+                        <div id="prompt-pedagogy-desk" class="reveal hidden p-4 border-t border-stone-100 bg-white space-y-3">
                             <div class="flex items-start gap-2">
                                 <span class="text-xs font-black text-stone-300 mt-0.5">1</span>
                                 <div>
@@ -284,12 +284,12 @@
                             <div class="flex justify-between items-start gap-4 p-4 bg-white border border-stone-100 rounded-2xl group hover:border-stone-400 transition-colors ">
                                 <p class="text-xs font-medium text-stone-700 leading-snug">{{ prompt.text }}</p>
                                 <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" data-id="{{ prompt.id }}" data-text="{{ prompt.text }}" onclick="openEditPromptModal(this.dataset)" class="p-1.5 text-stone-300 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Edit">
+                                    <button type="button" data-id="{{ prompt.id }}" data-text="{{ prompt.text }}" onclick="openEditPromptModal(this.dataset)" class="icon-btn" aria-label="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </button>
                                     <form id="delete-prompt-desk-{{ prompt.id }}" action="{{ url_for('journals_api.delete_prompt', prompt_id=prompt.id) }}" method="POST" class="inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                        <button type="button" data-form-id="delete-prompt-desk-{{ prompt.id }}" data-item-name="Journal Prompt" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="p-1.5 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Delete">
+                                        <button type="button" data-form-id="delete-prompt-desk-{{ prompt.id }}" data-item-name="Journal Prompt" onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="icon-btn icon-btn-danger" aria-label="Delete">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                         </button>
                                     </form>
@@ -301,7 +301,7 @@
                 </div>
             </aside>
         </div>
-        <div id="slide-over-prompts" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+        <div id="slide-over-prompts" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
             <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')"></div>
             
             <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200 overflow-hidden min-h-0">
@@ -310,7 +310,7 @@
                         <h2 class="text-xl font-normal text-stone-900 tracking-tight">Journal Prompts</h2>
                         <p class="text-xs font-bold text-stone-400 mt-1">Rotation: {{ journal.frequency.value }}</p>
                     </div>
-                    <button onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')" class="p-2 bg-white text-stone-400 border border-stone-100 rounded-xl hover:bg-stone-50 transition-colors" aria-label="Close">
+                    <button onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                 </div>
@@ -321,7 +321,7 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <label for="write-text-2" class="block text-xs font-bold text-stone-900 mb-2">Add New Question</label>
                         <div class="flex gap-3">
-                            <input id="write-text-2" type="text" name="text" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-500 transition-all outline-none font-medium" placeholder="e.g., What energized me today?">
+                            <input id="write-text-2" type="text" name="text" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-500 transition-colors outline-none font-medium" placeholder="e.g., What energized me today?">
                             <button type="submit" class="btn btn-primary">
                                 Add
                             </button>
@@ -359,10 +359,10 @@
                                         <p class="text-xs font-medium text-stone-500 mt-0.5">Sparking deeper reflection</p>
                                     </div>
                                 </div>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </button>
                             
-                            <div id="prompt-pedagogy-mobile" class="hidden p-4 border-t border-stone-100 bg-white space-y-3">
+                            <div id="prompt-pedagogy-mobile" class="reveal hidden p-4 border-t border-stone-100 bg-white space-y-3">
                                 <div class="flex items-start gap-2">
                                     <span class="text-xs font-black text-stone-300 mt-0.5">1</span>
                                     <div>
@@ -399,7 +399,7 @@
                                             data-id="{{ prompt.id }}"
                                             data-text="{{ prompt.text }}"
                                             onclick="openEditPromptModal(this.dataset)"
-                                            class="p-1.5 text-stone-300 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Edit">
+                                            class="icon-btn" aria-label="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </button>
                                     <form id="delete-prompt-{{ prompt.id }}" action="{{ url_for('journals_api.delete_prompt', prompt_id=prompt.id) }}" method="POST" class="inline">
@@ -408,7 +408,7 @@
                                                 data-form-id="delete-prompt-{{ prompt.id }}" 
                                                 data-item-name="Journal Prompt"
                                                 onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" 
-                                                class="p-1.5 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Delete">
+                                                class="icon-btn icon-btn-danger" aria-label="Delete">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                         </button>
                                     </form>

@@ -24,29 +24,9 @@
                 overflow: visible !important;
             }
 
-            /* 2. Analytics Deck - Force Horizontal Scroll */
-            #cal-analytics-deck {
-                display: flex !important;
-                flex-direction: row !important;
-                overflow-x: auto !important;
-                scroll-snap-type: x mandatory;
-                gap: 1rem !important;
-                margin: 0 -1rem 1.5rem -1rem !important;
-                padding: 0 1rem 1.5rem 1rem !important;
-            }
-            
-            /* THE FIX: Fixed width instead of percentage */
-            #cal-analytics-deck > div {
-                flex: 0 0 auto !important;
-                width: 280px !important;         /* Perfect widget size for Tablets */
-                max-width: 80vw !important;      /* Graceful shrinking for Mobile */
-                scroll-snap-align: center;
-                margin-bottom: 0 !important;
-            }
-
             /* 3. Calendar Grid Compression & THE PERFECT CIRCLE FIX */
             #cal-grid-card {
-                padding: 1rem !important;
+                padding: 0 !important;
                 border-radius: 4px !important;
             }
             
@@ -88,9 +68,14 @@
                 margin: 0 !important; padding: 1.5rem !important;
                 box-shadow: -15px 0 30px rgba(0,0,0,0.1) !important;
                 transform: translateX(100%);
-                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                visibility: hidden;
+                transition: transform 250ms var(--ease-drawer), visibility 0s 250ms;
             }
-            #cal-breakdown-panel.slide-open { transform: translateX(0) !important; }
+            #cal-breakdown-panel.slide-open {
+                transform: none;
+                visibility: visible;
+                transition: transform 400ms var(--ease-drawer), visibility 0s;
+            }
         }
 
         /* ----------------------------------------------------
@@ -122,7 +107,7 @@
                 if (breakdownPanel) {
                     // 1. Close Button inside the slide-over
                     const closeBtn = document.createElement('button');
-                    closeBtn.className = "absolute top-5 right-5 p-2 bg-stone-100 text-stone-500 rounded-full hover:bg-stone-200 z-50"; closeBtn.setAttribute("aria-label", "Close");
+                    closeBtn.className = "icon-btn absolute right-4 top-4 z-50"; closeBtn.setAttribute("aria-label", "Close");
                     closeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
                     
                     breakdownPanel.insertBefore(closeBtn, breakdownPanel.firstChild);
@@ -159,12 +144,12 @@
                         
                         <div class="flex items-center gap-2 flex-wrap">
                             <div class="relative group z-20">
-                                <button class="flex items-center gap-1.5 text-xs font-bold text-stone-400 hover:text-stone-900 border border-dashed border-stone-300 hover:border-stone-400 bg-stone-50 hover:bg-stone-100 px-3 py-1.5 rounded-xl transition-all">
+                                <button class="btn btn-outline btn-small">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
                                     Filter
                                 </button>
                                 
-                                <div class="absolute top-full left-0 mt-2 w-56 bg-white border border-stone-100 rounded-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all overflow-hidden">
+                                <div class="absolute top-full left-0 mt-2 w-56 bg-white border border-stone-100 rounded-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-[opacity,visibility] ease-out overflow-hidden">
                                     <div class="max-h-64 overflow-y-auto custom-scrollbar p-2">
                                         {% if selected_habits %}
                                             <button onclick="clearAllFilters()" class="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50 rounded-xl transition-colors mb-1">
@@ -217,49 +202,27 @@
             </header>
 
             <div id="calendar-content-wrapper">
-                <div id="cal-analytics-deck" tabindex="0" role="group" aria-label="Your month in numbers" class="grid grid-cols-3 gap-6 mb-8">
-                    <div class="bg-white border border-stone-200 rounded p-6 flex items-center gap-5 transition-transform">
-                        <div class="w-12 h-12 rounded-2xl bg-stone-50 text-brand-600 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold text-stone-500 ">Days you showed up</p>
-                            <p class="text-3xl font-light">{{ days_shown_up }}</p>
-                        </div>
+                <dl id="cal-analytics-deck" aria-label="Your month in numbers" class="mb-10 grid grid-cols-3 gap-4 border-y border-stone-200 py-6">
+                    {% for label, value, note in [
+                        ('Days you showed up', days_shown_up, ''),
+                        ('Most often', top_identity_name, top_identity_score ~ ' times' if top_identity_score else ''),
+                        ('Times in total', times_total, '')
+                    ] %}
+                    <div class="{% if not loop.first %}border-l border-stone-200 pl-4 sm:pl-6{% endif %}">
+                        <dt class="text-sm text-stone-500">{{ label }}</dt>
+                        <dd class="mt-1 break-words text-2xl font-light tracking-tight sm:text-4xl">{{ value }}{% if note %} <span class="block text-sm sm:inline tracking-normal text-stone-500">{{ note }}</span>{% endif %}</dd>
                     </div>
-                    
-                    <div class="bg-white border border-stone-200 rounded-2xl p-6 flex items-center gap-5 transition-all ">
-                        <div class="w-12 h-12 rounded-2xl bg-white/60 text-{{ top_identity_color }}-600 flex items-center justify-center shrink-0 ">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                        </div>
-                        <div class="overflow-hidden">
-                            <p class="text-xs font-bold text-stone-500 mb-1">Most often</p>
-                            <p class="text-xl font-normal text-stone-900 leading-none mb-1.5">{{ top_identity_name }}</p>
-                            <p class="text-xs font-bold text-stone-500 tracking-tight">
-                                {{ top_identity_score }} times
-                            </p>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-white border border-stone-200 rounded p-6 flex items-center gap-5 transition-transform">
-                        <div class="w-12 h-12 rounded-2xl bg-stone-50 text-amber-500 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold text-stone-500 ">Times in total</p>
-                            <p class="text-2xl font-normal text-stone-900">{{ times_total }}</p>
-                        </div>
-                    </div>
-                </div>
+                    {% endfor %}
+                </dl>
 
-                <div id="cal-grid-card" class="bg-white border border-stone-100 rounded-2xl p-8 ">
-                    <div class="grid grid-cols-7 gap-4 mb-4 text-center">
+                <div id="cal-grid-card">
+                    <div class="grid grid-cols-7 gap-1 mb-3 sm:gap-2 text-center">
                         {% for day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
                             <div class="text-xs font-bold text-stone-400 ">{{ day }}</div>
                         {% endfor %}
                     </div>
 
-                    <div class="grid grid-cols-7 gap-4">
+                    <div class="grid grid-cols-7 gap-1 sm:gap-2">
                         {% for week in calendar_data %}
                             {% for day in week %}
                                 {% if day == None %}
@@ -268,26 +231,18 @@
                                     <button id="day-btn-{{ day.date_str }}"
                                             data-date="{{ day.date_str }}"
                                             onclick="viewDayDetails('{{ day.date_str }}', '{{ day.display_date }}')" 
-                                            class="calendar-day-btn relative aspect-square rounded-2xl transition-all duration-300 flex flex-col items-center justify-center group border-2 
+                                            class="calendar-day-btn relative aspect-square rounded transition-colors flex flex-col items-center justify-center group border-2 
                                             {% if day.is_today %} 
-                                                bg-brand-50 border-brand-400 z-10
+                                                bg-stone-100 border-transparent z-10
                                             {% else %} 
-                                                bg-white hover:bg-stone-50 border-stone-50 hover:border-stone-200 
+                                                hover:bg-stone-100 border-transparent 
                                             {% endif %}">
                                         
                                         <div class="relative w-12 h-12 flex items-center justify-center mb-1">
                                             
-                                            {% if day.is_today %}
-                                                <div class="absolute inset-0 bg-brand-200/50 rounded-full scale-75 blur-[2px]"></div>
-                                            {% endif %}
+                                            {% if day.showed_up %}<span class="absolute inset-1 rounded-full bg-brand-600" aria-hidden="true"></span>{% endif %}
 
-                                            {% if day.showed_up %}
-                                            <svg class="absolute inset-0 w-full h-full text-brand-500" viewBox="0 0 36 36" aria-hidden="true">
-                                                <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-width="2.5"></circle>
-                                            </svg>
-                                            {% endif %}
-
-                                            <span class="text-sm font-black z-10 {% if day.showed_up %}text-brand-600{% elif day.is_today %}text-brand-900{% else %}text-stone-500{% endif %}">{{ day.day }}</span>
+                                            <span class="z-10 {% if day.showed_up %}text-white{% else %}text-stone-600{% endif %}{% if day.is_today %} font-bold{% endif %}">{{ day.day }}</span>
                                         </div>
                                         
                                         <div class="flex flex-wrap justify-center gap-1 px-2 h-2 items-center">
@@ -312,10 +267,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">What the circles mean</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="calendar-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-5">
+                    <div id="calendar-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-5">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-brand-300 mt-0.5">1</span>
                             <div>
@@ -351,8 +306,7 @@
         </div>
 
         <div id="details-panel" class="hidden flex-1 flex flex-col min-h-0">
-            <h3 class="text-xs font-bold text-stone-400 mb-1 border-b border-stone-100 pb-4">That day</h3>
-            <h2 id="panel-date" class="text-xl font-normal text-stone-900 tracking-tight mb-8 pt-4">Monday, Mar 16</h2>
+                        <h2 id="panel-date" class="text-xl font-normal text-stone-900 tracking-tight mb-6">Monday, Mar 16</h2>
             
             <div id="panel-logs" class="space-y-3 flex-1 overflow-y-auto custom-scrollbar pr-2">
                 </div>
@@ -391,8 +345,8 @@
         container.querySelectorAll('.calendar-day-btn').forEach(btn => {
             const dateStr = btn.getAttribute('data-date');
             if (dateStr && dateStr > todayStr) {
-                btn.classList.remove('bg-white', 'hover:bg-stone-50', 'border-stone-50', 'hover:border-stone-200');
-                btn.classList.add('bg-stone-50/30', 'border-stone-100/50', 'opacity-50', 'hover:opacity-70', 'grayscale');
+                btn.classList.remove('hover:bg-stone-100');
+                btn.classList.add('opacity-60');
             }
         });
     }
@@ -407,13 +361,13 @@
         
         // 1. Remove the selection ring from all days
         document.querySelectorAll('.calendar-day-btn').forEach(btn => {
-            btn.classList.remove('ring-4', 'ring-brand-500', 'border-transparent');
+            btn.classList.remove('ring-2', 'ring-amber-500');
         });
         
         // 2. Add the selection ring to the clicked day
         const selectedBtn = document.getElementById('day-btn-' + dateStr);
         if (selectedBtn) {
-            selectedBtn.classList.add('ring-4', 'ring-brand-500', 'border-transparent');
+            selectedBtn.classList.add('ring-2', 'ring-amber-500');
         }
         // -----------------------------------
 
@@ -437,69 +391,51 @@
             const theme = habit.theme || 'brand';
             
             // Dynamic styling based on completion (Matches your main dashboard!)
-            const cardBg = isCompleted 
-                ? `bg-brand-600 border-brand-600 text-white` 
-                : `bg-white border-stone-100 hover:border-stone-200 `;
-                
-            const iconBg = isCompleted
-                ? `bg-white/20 border-white/20 text-white`
-                : `bg-${theme}-50 border-${theme}-100 text-${theme}-600`;
+            const cardBg = isCompleted ? `bg-brand-600 border-brand-600 text-white` : `bg-white border-stone-200`;
                 
             const titleColor = isCompleted ? `text-white` : `text-stone-900`;
-            const subtitleColor = isCompleted ? `text-white/70` : `text-stone-400`;
+            const subtitleColor = isCompleted ? `text-stone-300` : `text-stone-500`;
             
             let controlHtml = '';
             
             if (habit.target === 1) {
-                const btnClass = isCompleted 
-                    ? `bg-white text-brand-600 hover:bg-stone-50 border-transparent` 
-                    : `bg-stone-50 text-stone-500 border-stone-200 hover:border-brand-600 hover:text-brand-600`;
-                const btnText = tiny ? 'Small version done' : isCompleted ? 'Completed' : 'Mark as done';
+                const btnClass = isCompleted ? 'btn-outline-light' : 'btn-outline';
+                const btnText = tiny ? 'Small version done' : isCompleted ? 'Done, tap to undo' : 'Done';
                 const icon = isCompleted 
                     ? `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`
-                    : `<div class="w-3 h-3 rounded-full border-2 border-current"></div>`;
+                    : '';
                 
                 controlHtml = `
-                    <button onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'toggle')" class="w-full py-2.5 mt-3 rounded-xl font-bold text-xs transition-all border flex items-center justify-center gap-2 ${btnClass}">
+                    <button onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'toggle')" class="btn btn-small mt-3 w-full ${btnClass}">
                         ${icon} ${btnText}
                     </button>`;
             } else {
-                const minusClass = currentCount === 0 
-                    ? `opacity-30 cursor-not-allowed bg-stone-50 border-stone-200 text-stone-500` 
-                    : (isCompleted ? `bg-white/20 text-white hover:bg-white/30 border-transparent` : `bg-white border-stone-200 text-stone-500 hover:border-rose-300 hover:text-rose-500`);
-                
-                const plusClass = isCompleted
-                    ? `bg-white/20 text-white border-transparent hover:bg-white/30`
-                    : `bg-brand-600 text-white border-brand-600 hover:bg-brand-700 `;
-
-                const counterBg = isCompleted ? `bg-white/10 border-white/10` : `bg-stone-50 border-stone-100`;
-                const counterText = isCompleted ? `text-white` : `text-stone-900`;
+                const minusClass = isCompleted ? 'btn-outline-light' : 'btn-outline';
+                const plusClass = isCompleted ? 'btn-outline-light' : 'btn-primary';
 
                 controlHtml = `
                     <div class="flex items-center gap-2 mt-3">
-                        <button aria-label="Take one off" onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'unlog')" ${currentCount === 0 ? 'disabled' : ''} class="w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center transition-all border ${minusClass}">
+                        <button aria-label="Take one off" onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'unlog')" ${currentCount === 0 ? 'disabled' : ''} class="btn btn-small w-10 shrink-0 px-0 ${minusClass}">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         </button>
                         
-                        <div class="flex-1 text-center ${counterBg} border rounded-xl h-10 flex flex-col justify-center transition-colors">
-                            <span class="text-xs font-black ${counterText}">${currentCount} / ${habit.target}</span>
+                        <div class="figures flex-1 text-center">
+                            <span>${currentCount} / ${habit.target}</span>
                         </div>
                         
-                        <button aria-label="Add one" onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'log')" class="w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center transition-all border ${plusClass}">
+                        <button aria-label="Add one" onclick="editHistoricalHabit('${dateStr}', ${habit.id}, 'log')" class="btn btn-small w-10 shrink-0 px-0 ${plusClass}">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         </button>
                     </div>`;
             }
 
             logsContainer.innerHTML += `
-                <div class="p-4 rounded-2xl border transition-all duration-300 ${cardBg}">
+                <div class="p-4 rounded-2xl border transition-colors ${cardBg}">
                     <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors ${iconBg}">
-                            <i data-lucide="${habit.icon || 'target'}" class="w-4 h-4"></i>
-                        </div>
+                        <i data-lucide="${habit.icon || 'target'}" class="h-5 w-5 shrink-0 ${isCompleted ? 'text-amber-400' : 'text-stone-400'}"></i>
                         <div>
-                            <p class="text-sm font-bold leading-tight ${titleColor}">${habit.name}</p>
-                            <p class="text-xs font-bold mt-0.5 ${subtitleColor}">${habit.freq}</p>
+                            <p class="leading-tight ${titleColor}">${habit.name}</p>
+                            <p class="mt-0.5 text-sm ${subtitleColor}">${habit.freq === 'WEEKLY' ? 'Weekly' : 'Daily'}</p>
                         </div>
                     </div>
                     ${controlHtml}

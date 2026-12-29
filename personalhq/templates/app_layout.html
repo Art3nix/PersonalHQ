@@ -13,10 +13,6 @@
         html.sidebar-is-collapsed .sidebar-text { display: none; }
         html.sidebar-is-collapsed #sidebar-toggle-btn svg { transform: rotate(180deg); }
     }
-    @media (max-width: 1023px) {
-        #main-sidebar { transform: translateX(-100%); visibility: hidden; }
-        #main-sidebar.mobile-open { transform: none; visibility: visible; }
-    }
 </style>
 
 {# label, endpoint, icon, needs Pro, the endpoints that count as this page #}
@@ -38,9 +34,9 @@
         <a href="{{ url_for('dashboard.index') }}" class="flex min-h-[44px] items-center gap-3" aria-label="Kairos, go to the dashboard">{{ logo(on_dark=true, size='h-6') }}</a>
     </header>
 
-    <div id="mobile-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 z-40 bg-stone-900/50 transition-opacity duration-300 lg:hidden" style="display: none; opacity: 0;"></div>
+    <div id="mobile-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 z-40 bg-stone-900/50 transition-opacity duration-300 ease-out lg:hidden" style="display: none; opacity: 0;"></div>
 
-    <aside id="main-sidebar" aria-label="Menu" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-brand-900 text-stone-50 transition-[transform,width] duration-300 lg:static lg:z-30">
+    <aside id="main-sidebar" aria-label="Menu" class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-brand-900 text-stone-50 lg:static lg:z-30">
         <div class="flex h-20 shrink-0 items-center px-6">
             <a href="{{ url_for('dashboard.index') }}" class="flex min-h-[44px] items-center gap-3" aria-label="Kairos, go to the dashboard">{{ logo(on_dark=true) }}</a>
         </div>
@@ -149,7 +145,7 @@
         };
 
         const toast = document.createElement('div');
-        toast.className = `pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-bold ${colors[type] || colors.success} transform translate-x-full opacity-0 transition-all duration-300`;
+        toast.className = `toast pointer-events-auto flex items-center gap-3 rounded px-5 py-3.5 text-sm font-bold shadow-2xl ${colors[type] || colors.success}`;
         toast.innerHTML = `
             <span class="shrink-0">${icons[type] || icons.success}</span>
             <span class="toast-text"></span>
@@ -158,16 +154,13 @@
 
         container.appendChild(toast);
 
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-x-full', 'opacity-0');
-            });
-        });
-
-        setTimeout(() => {
-            toast.classList.add('translate-x-full', 'opacity-0');
-            setTimeout(() => toast.remove(), 300);
-        }, duration);
+        const leave = () => {
+            // Wait for someone who is reading it, or looking at another tab
+            if (toast.matches(':hover') || document.hidden) return setTimeout(leave, 1000);
+            toast.classList.add('is-leaving');
+            setTimeout(() => toast.remove(), 160);
+        };
+        setTimeout(leave, duration);
     }
 
     document.addEventListener('keydown', event => {

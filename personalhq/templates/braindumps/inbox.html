@@ -126,50 +126,42 @@
                 </div>
             </header>
 
-            <form id="quick-capture-form" class="mb-8 flex items-center gap-4" onsubmit="submitNewThought(event)">
+            <form id="quick-capture-form" class="mb-8 flex items-center gap-2" onsubmit="submitNewThought(event)">
                 <input type="hidden" id="capture-csrf" value="{{ csrf_token() }}">
                 
                 <div class="relative flex-1">
-                    <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-stone-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                    </div>
-                    <input type="text" id="new-thought-input" required autocomplete="off" class="w-full bg-white border border-stone-200 rounded-2xl py-3.5 pl-12 pr-6 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none font-medium transition-all placeholder:text-stone-400" placeholder="Write anything">
+                    <input type="text" id="new-thought-input" required autocomplete="off" aria-label="A new thought" class="field" placeholder="Write anything">
                 </div>
                 
-                <button type="submit" class="btn btn-primary shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    Add
+                <button type="submit" class="btn btn-primary shrink-0">Add
                 </button>
             </form>
 
-            <section class="space-y-4">
+            <section>
                 {% if braindumps %}
                     {% for dump in braindumps %}
-                    <div id="dump-{{ dump.id }}" class="bg-white border border-stone-100 rounded-2xl p-5 hover:border-brand-100 transition-all group flex flex-col gap-4">
+                    <div id="dump-{{ dump.id }}" class="group flex flex-col gap-4 border-t border-stone-200 py-5">
                         
                         <div class="flex items-start justify-between gap-6 w-full">
                             <div class="flex-1">
-                                <p class="text-xs font-bold text-stone-400 mb-2">
-                                    Captured {{ utc_to_local(dump.created_at).strftime('%b %d, %H:%M') }}
-                                </p>
-                                <p id="dump-content-{{ dump.id }}" class="text-base font-semibold text-stone-900 leading-relaxed whitespace-pre-wrap">{{ dump.content }}</p>
+                                <p id="dump-content-{{ dump.id }}" class="whitespace-pre-wrap break-words text-lg leading-snug">{{ dump.content }}</p>
+                                <p class="mt-1 text-sm text-stone-500">{{ utc_to_local(dump.created_at).strftime('%b %d, %H:%M') }}</p>
                             </div>
 
                             <div class="flex items-center gap-2 shrink-0 mt-1">
                                 <form action="{{ url_for('braindumps_api.finish_dump', dump_id=dump.id) }}" method="POST">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                    <button class="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-colors border border-emerald-100">Done</button>
+                                    <button class="btn btn-outline btn-small">Done</button>
                                 </form>
-                                <button type="button" aria-expanded="false" aria-controls="turn-into-{{ dump.id }}" onclick="toggleTurnInto(this)" class="px-4 py-2 bg-stone-50 text-stone-600 rounded-xl text-xs font-bold hover:bg-brand-50 hover:text-brand-600 transition-colors border border-stone-100">
-                                    Turn into...
+                                <button type="button" aria-expanded="false" aria-controls="turn-into-{{ dump.id }}" onclick="toggleTurnInto(this)" class="btn btn-outline btn-small">Turn into…
                                 </button>
                                 <div class="flex items-center gap-1">
-                                    <button type="button" data-id="{{ dump.id }}" onclick="openEditDumpModal(this.dataset)" class="p-2 text-stone-400 hover:text-brand-500 hover:bg-brand-50 rounded-xl transition-colors" title="Edit Thought" aria-label="Edit">
+                                    <button type="button" data-id="{{ dump.id }}" onclick="openEditDumpModal(this.dataset)" class="icon-btn" title="Edit Thought" aria-label="Edit">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </button>
                                     <form id="delete-dump-{{ dump.id }}" action="{{ url_for('braindumps_api.delete_dump', dump_id=dump.id) }}" method="POST" class="inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                        <button type="button" data-form-id="delete-dump-{{ dump.id }}" data-item-name="Thought: {{ dump.content[:20] }}..." onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="p-2 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors" title="Discard" aria-label="Delete">
+                                        <button type="button" data-form-id="delete-dump-{{ dump.id }}" data-item-name="Thought: {{ dump.content[:20] }}..." onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" class="icon-btn icon-btn-danger" title="Discard" aria-label="Delete">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                         </button>
                                     </form>
@@ -177,13 +169,13 @@
                             </div>
                         </div>
 
-                        <form id="turn-into-{{ dump.id }}" action="{{ url_for('capture.move_thought', dump_id=dump.id) }}" method="POST" class="hidden">
+                        <form id="turn-into-{{ dump.id }}" action="{{ url_for('capture.move_thought', dump_id=dump.id) }}" method="POST" class="reveal hidden">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                             <div class="flex flex-wrap gap-2">
                                 {% for to, label, is_pro in capture_choices if not is_pro or current_user.access_level >= 2 %}
-                                <button name="to" value="{{ to }}" class="px-4 py-2.5 bg-stone-50 border border-stone-200 text-stone-700 rounded-xl text-sm font-bold hover:bg-stone-100 transition-colors">{{ label }}</button>
+                                <button name="to" value="{{ to }}" class="btn btn-outline btn-small">{{ label }}</button>
                                 {% endfor %}
-                                <button type="button" onclick="openConvertModal({{ dump.id }})" class="px-3 py-2.5 text-sm font-bold text-stone-500 hover:text-stone-900 transition-colors">With details</button>
+                                <button type="button" onclick="openConvertModal({{ dump.id }})" class="btn btn-quiet btn-small">With details</button>
                             </div>
                         </form>
 
@@ -197,21 +189,18 @@
                     </div>
                     {% endfor %}
                 {% else %}
-                    <div class="text-center py-20 border-2 border-dashed border-stone-100 rounded-2xl bg-stone-50/50">
-                        <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-100 ">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        </div>
-                        <h3 class="text-lg font-bold text-stone-900">Your mind is clear.</h3>
-                        <p class="text-sm font-medium text-stone-400 mt-1 max-w-sm mx-auto leading-relaxed">
-                            {{ ai_empty_state | default("Nothing here. Drop a thought in whenever one shows up.", true) }}
+                    <div class="border-t border-stone-200 py-12">
+                        <h3 class="text-2xl font-light tracking-tight">Nothing here.</h3>
+                        <p class="mt-2 text-stone-600">
+                            {{ ai_empty_state | default("Drop a thought in whenever one shows up.", true) }}
                         </p>
                     </div>
                 {% endif %}
 
                 {% if faded %}
-                <details class="border border-stone-100 rounded-2xl bg-stone-50/50">
-                    <summary class="p-5 cursor-pointer text-sm font-bold text-stone-500 hover:text-stone-900">Someday: {{ faded|length }} older thought{{ 's' if faded|length != 1 }}</summary>
-                    <div class="px-5 pb-5">
+                <details class="border-t border-stone-200">
+                    <summary class="py-5 cursor-pointer text-sm font-bold text-stone-500 hover:text-stone-900">Someday: {{ faded|length }} older thought{{ 's' if faded|length != 1 }}</summary>
+                    <div class="pb-5">
                         <p class="text-sm font-medium text-stone-500 mb-4">Thoughts step aside after {{ fade_days }} days. Nothing is deleted, and nothing here is waiting for you.</p>
                         <ul class="divide-y divide-stone-100">
                             {% for dump in faded %}
@@ -232,38 +221,15 @@
 
         <aside tabindex="0" aria-label="On the side" class="w-[30%] border-l border-stone-100 bg-stone-50/20 overflow-y-auto custom-scrollbar p-10 pt-12">
             <h2 class="mb-6 text-lg font-bold">How the inbox works</h2>
-            
-            <div class="bg-white border border-stone-100 rounded-2xl p-8 text-sm text-stone-600 mb-6 space-y-5">
-                <div>
-                    <h3 class="text-xs font-extrabold text-stone-900 mb-1">A Safe Place For Your Mind</h3>
-                    <p class="text-xs font-medium leading-relaxed">Your mind is beautifully designed to create ideas, not to hold onto them. Every lingering thought or forgotten task quietly drains your energy. Think of this inbox as a pressure valve. The exact moment you write a worry or an idea down here, you are whispering to your brain: "I've got this. It is safe to let it go."</p>
-                </div>
-                
-                <hr class="border-stone-100">
-
-                <ul class="space-y-4">
-                    <li class="flex items-start gap-3">
-                        <div class="w-6 h-6 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</div>
-                        <div><strong class="text-xs text-stone-900 block ">Just Get It Out</strong> <span class="text-xs">When a thought strikes, dump it here immediately. Don't worry about organizing it or making it sound smart. Just get it out of your head so you can stay present in your life.</span></div>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <div class="w-6 h-6 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</div>
-                        <div><strong class="text-xs text-stone-900 block ">Leave The Rest</strong> <span class="text-xs">You never have to empty this list. A thought you do not touch for {{ fade_days }} days steps aside, and you can bring it back any time.</span></div>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <div class="w-6 h-6 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">X</div>
-                        <div><strong class="text-xs text-stone-900 block ">Let Things Go</strong> <span class="text-xs">Not every passing thought is a mandate. If an idea no longer excites you or serves you, just delete it. Freeing up mental space is a beautiful thing.</span></div>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="bg-brand-600 border border-brand-700 rounded-2xl p-6 text-center text-brand-50 relative overflow-hidden">
-                <p class="text-xs font-bold mb-2 opacity-80">Quick Capture</p>
-                <p class="text-sm font-medium leading-relaxed">Use the bar on this page, or press <kbd class="bg-brand-800 text-white border border-brand-500 px-2 py-0.5 rounded font-sans mx-1">/</kbd> anywhere on the dashboard to instantly drop a thought into this inbox.</p>
-            </div>
+            <dl class="space-y-5 text-stone-600">
+                <div><dt class="font-bold text-stone-900">Get it out</dt><dd class="mt-1">Write it down as it comes. It doesn’t have to be tidy or clever.</dd></div>
+                <div class="border-t border-stone-200 pt-5"><dt class="font-bold text-stone-900">Leave the rest</dt><dd class="mt-1">You never have to empty this list. After {{ fade_days }} days a thought steps aside, and you can bring it back any time.</dd></div>
+                <div class="border-t border-stone-200 pt-5"><dt class="font-bold text-stone-900">Let things go</dt><dd class="mt-1">Not every thought deserves work. Delete the ones that no longer matter.</dd></div>
+            </dl>
+            <p class="mt-5 border-t border-stone-200 pt-5 text-sm text-stone-500">On the dashboard, press <kbd class="rounded border border-stone-300 px-2 font-sans">/</kbd> to write from anywhere on the page.</p>
         </aside>
     </div>
-    <div id="edit-dump-modal" class="hidden fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="edit-dump-modal" class="hidden sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-dump-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-dump-modal').classList.add('hidden'), 300);"></div>
 
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -272,7 +238,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Thought</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Inbox Catcher</p>
                 </div>
-                <button onclick="document.getElementById('edit-dump-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-dump-modal').classList.add('hidden'), 300);" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('edit-dump-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-dump-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -304,10 +270,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">A judgment-free zone</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="edit-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="edit-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-stone-300 mt-0.5">1</span>
                             <div>
@@ -320,7 +286,7 @@
             </div>
         </div>
     </div>
-    <div id="convert-modal" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="convert-modal" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('convert-modal').classList.add('translate-x-full')"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -329,7 +295,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Process Thought</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Choose what to convert this into</p>
                 </div>
-                <button onclick="document.getElementById('convert-modal').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('convert-modal').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -465,10 +431,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">Finding your next step</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="inbox-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="inbox-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-brand-300 mt-0.5">1</span>

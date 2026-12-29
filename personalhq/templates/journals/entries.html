@@ -112,7 +112,7 @@
             <div class="flex items-center gap-4">
                 <div class="relative w-64">
                     <input type="text" id="archive-search" onkeyup="filterArchive()" placeholder="Search entries..." 
-                           class="w-full bg-stone-50 border border-stone-200 rounded-xl py-2.5 pl-10 pr-4 text-xs font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all outline-none text-stone-700">
+                           class="w-full bg-stone-50 border border-stone-200 rounded-xl py-2.5 pl-10 pr-4 text-xs font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-colors outline-none text-stone-700">
                     <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 </div>
 
@@ -131,7 +131,7 @@
                         Upgrade to Write
                     </a>
                 {% endif %}
-                <button type="button" onclick="openEditJournalModal({id: '{{ journal.id }}', name: '{{ journal.name | escape }}', desc: '{{ journal.description | escape }}', freq: '{{ journal.frequency.name }}', color: '{{ theme }}'})" class="p-2.5 bg-white border border-stone-200 text-stone-500 rounded-xl hover:bg-stone-100 hover:text-stone-900 transition-colors " title="Journal Settings" aria-label="Edit">
+                <button type="button" onclick="openEditJournalModal({id: '{{ journal.id }}', name: '{{ journal.name | escape }}', desc: '{{ journal.description | escape }}', freq: '{{ journal.frequency.name }}', color: '{{ theme }}'})" class="icon-btn" title="Journal Settings" aria-label="Edit">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 </button>
             </div>
@@ -140,15 +140,12 @@
         <div class="flex-1 overflow-y-auto custom-scrollbar p-12">
             <div class="max-w-[1400px] mx-auto">
                 {% if entries %}
-                    <div class="columns-1 md:columns-2 lg:columns-3 xl:columns-4 gap-6" id="archive-grid">
+                    <div class="columns-1 md:columns-2 xl:columns-3 gap-6" id="archive-grid">
                         {% for entry in entries %}
-                            <div onclick="window.location.href='{{ url_for('journals_view.write', journal_id=journal.id, edit_id=entry.id) }}'" class="archive-card mb-6 break-inside-avoid bg-white border border-stone-100 rounded-2xl p-8 hover:border-stone-400 hover:shadow-2xl transition-all duration-200 group cursor-pointer relative">
+                            <div onclick="window.location.href='{{ url_for('journals_view.write', journal_id=journal.id, edit_id=entry.id) }}'" class="archive-card mb-6 break-inside-avoid bg-white border border-stone-100 rounded-2xl p-8 hover:border-stone-400 hover:shadow-2xl transition-colors group cursor-pointer relative">
                                 
-                                <div class="flex justify-between items-start mb-6">
-                                    <span class="archive-date text-xs font-bold text-stone-700 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-200 flex items-center gap-1.5 w-fit">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                        {{ utc_to_local(entry.created_at).strftime('%b %d, %Y • %H:%M') }}
-                                    </span>
+                                <div class="mb-3 flex min-h-[40px] items-center justify-between">
+                                    <p class="archive-date text-sm text-stone-500">{{ utc_to_local(entry.created_at).strftime('%B %d, %Y at %H:%M') }}</p>
                                     
                                     <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                         <form id="delete-entry-{{ entry.id }}" action="{{ url_for('journals_api.delete_entry', entry_id=entry.id) }}" method="POST" class="inline">
@@ -157,7 +154,7 @@
                                                     data-form-id="delete-entry-{{ entry.id }}" 
                                                     data-item-name="Journal Entry"
                                                     onclick="event.stopPropagation(); confirmDelete(this.dataset.formId, this.dataset.itemName)" 
-                                                    class="p-2 text-stone-300 hover:text-white hover:bg-red-500 rounded-xl transition-colors bg-white/80 modal-backdrop " title="Delete Entry" aria-label="Delete">
+                                                    class="icon-btn icon-btn-danger" title="Delete Entry" aria-label="Delete">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                             </button>
                                         </form>
@@ -168,7 +165,7 @@
                                     <h4 class="text-sm font-extrabold text-stone-700 mb-3 leading-snug">{{ entry.prompt.text }}</h4>
                                 {% endif %}
                                 
-                                <p class="archive-text text-sm font-medium text-stone-700 leading-relaxed whitespace-pre-wrap">{{ entry.content }}</p>
+                                <p class="archive-text text-stone-800 leading-relaxed whitespace-pre-wrap">{{ entry.content }}</p>
 
                                 {% if current_user.access_level >= 2 and entry.ai_insight %}
                                 <div class="mt-5 pt-3 border-t border-stone-200 flex items-start gap-2">
@@ -193,7 +190,7 @@
             </div>
         </div>
     </div>
-    <div id="edit-journal-modal" class="hidden fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
+    <div id="edit-journal-modal" class="hidden sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-journal-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-journal-modal').classList.add('hidden'), 300);"></div>
 
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -201,7 +198,7 @@
                 <div>
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Journal</h2>
                 </div>
-                <button onclick="document.getElementById('edit-journal-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-journal-modal').classList.add('hidden'), 300);" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('edit-journal-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-journal-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -249,10 +246,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">The Compartmentalization Rule</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="journal-pedagogy-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="journal-pedagogy-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-stone-300 mt-0.5">1</span>
                             <div>
@@ -272,7 +269,7 @@
             </div>
         </div>
     </div>
-    <div id="slide-over-prompts" class="hidden xl:flex fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out justify-end">
+    <div id="slide-over-prompts" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
         <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
@@ -281,7 +278,7 @@
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Journal Prompts</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Rotation: {{ journal.frequency.value }}</p>
                 </div>
-                <button onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')" class="p-2 bg-white text-stone-400 border border-stone-100 rounded-xl hover:bg-stone-50 transition-colors" aria-label="Close">
+                <button onclick="document.getElementById('slide-over-prompts').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -292,7 +289,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <label for="entries-text-1" class="block text-xs font-bold text-stone-900 mb-2">Add New Question</label>
                     <div class="flex gap-3">
-                        <input id="entries-text-1" type="text" name="text" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-600 transition-all outline-none font-medium" placeholder="e.g., What energized me today?">
+                        <input id="entries-text-1" type="text" name="text" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-600 transition-colors outline-none font-medium" placeholder="e.g., What energized me today?">
                         <button type="submit" class="btn btn-primary">
                             Add
                         </button>
@@ -310,10 +307,10 @@
                                 <p class="text-xs font-medium text-stone-500 mt-0.5">Sparking deeper reflection</p>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="prompt-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="prompt-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-stone-300 mt-0.5">1</span>
                             <div>
@@ -351,7 +348,7 @@
                                         data-id="{{ prompt.id }}"
                                         data-text="{{ prompt.text }}"
                                         onclick="openEditPromptModal(this.dataset)"
-                                        class="p-1.5 text-stone-300 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Edit">
+                                        class="icon-btn" aria-label="Edit">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                 </button>
                                 <form id="delete-prompt-{{ prompt.id }}" action="{{ url_for('journals_api.delete_prompt', prompt_id=prompt.id) }}" method="POST" class="inline">
@@ -360,7 +357,7 @@
                                             data-form-id="delete-prompt-{{ prompt.id }}" 
                                             data-item-name="Journal Prompt"
                                             onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" 
-                                            class="p-1.5 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100" aria-label="Delete">
+                                            class="icon-btn icon-btn-danger" aria-label="Delete">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                     </button>
                                 </form>

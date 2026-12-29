@@ -62,7 +62,7 @@
             <source media="(max-width: 639px)" srcset="{{ url_for('static', filename='img/dashboard-phone.webp') }}" width="780" height="1280">
             <img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2560" height="1440" fetchpriority="high"
                  alt="The Kairos dashboard: one suggested next step, a habit list with the days you showed up, and a one-tap focus timer"
-                 class="mt-12 h-auto w-full rounded-t-lg border border-b-0 border-white/15 sm:mt-16">
+                 class="rise mt-12 h-auto w-full rounded-t-lg border border-b-0 border-white/15 sm:mt-16">
         </picture>
     </div>
 </section>
@@ -89,7 +89,7 @@
             <p class="mt-2 text-5xl font-light tracking-tight">Read</p>
             <p class="mt-3 text-stone-600">Small version: one page</p>
             <p class="mt-7 flex flex-wrap gap-3"><span class="btn bg-brand-600 text-white">Did the small version</span><span class="btn border-stone-300 bg-white">Did all of it</span></p>
-            <p class="mt-8 flex items-center gap-4 border-t border-stone-200 pt-5 text-sm text-stone-600"><span class="day-marks flex">{% for _ in range(15) %}<i></i>{% endfor %}</span>15 days in the last 4 weeks</p>
+            <p class="mt-8 flex items-center gap-4 border-t border-stone-200 pt-5 text-sm text-stone-600"><span class="day-marks draw flex">{% for _ in range(15) %}<i></i>{% endfor %}</span>15 days in the last 4 weeks</p>
         </div>
         {% endcall %}
 
@@ -98,7 +98,7 @@
             <p class="text-sm text-stone-300">Deep work</p>
             <p class="mt-2 text-2xl font-light">Finish chapter two</p>
             <p class="figures mt-6 text-7xl font-light tracking-tight sm:text-8xl">27:00</p>
-            <div class="mt-6 h-0.5 bg-white/15"><div class="h-full w-2/5 bg-amber-400"></div></div>
+            <div class="mt-6 h-0.5 bg-white/15"><div class="draw-bar h-full w-2/5 origin-left bg-amber-400"></div></div>
             <p class="mt-3 flex justify-between text-sm text-stone-300"><span>18 min done</span><span>of 45 min</span></p>
         </div>
         {% endcall %}
@@ -199,7 +199,7 @@
                 ('What does the free plan include?', 'The inbox, the deep work timer and up to three habits, for as long as you like. No card needed.')
             ] %}
             <details class="group border-t border-stone-200" {% if loop.first %}open{% endif %}>
-                <summary class="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-bold">{{ question }}<span class="text-2xl font-light text-stone-500 transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+                <summary class="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-bold">{{ question }}<span class="text-2xl font-light text-stone-500 transition-transform duration-200 ease-out group-open:rotate-45" aria-hidden="true">+</span></summary>
                 <p class="max-w-2xl pb-7 text-lg leading-relaxed text-stone-600">{{ answer }}</p>
             </details>
             {% endfor %}
@@ -238,6 +238,20 @@
 
 {% block extra_scripts %}
 <script>
+    // The two examples draw themselves once, when they come into view
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const drawn = new IntersectionObserver(entries => entries.forEach(({ isIntersecting, target }) => {
+            if (!isIntersecting) return;
+            target.classList.remove('is-waiting');
+            drawn.unobserve(target);
+        }), { rootMargin: '0px 0px -20% 0px' });
+        document.querySelectorAll('.draw, .draw-bar').forEach(el => {
+            [...el.children].forEach((mark, i) => { mark.style.transitionDelay = `${i * 30}ms`; });
+            el.classList.add('is-waiting');
+            drawn.observe(el);
+        });
+    }
+
     const waitlist = document.getElementById('waitlist');
     const waitlistForm = document.getElementById('waitlist-form');
     const waitlistError = document.getElementById('waitlist-error');

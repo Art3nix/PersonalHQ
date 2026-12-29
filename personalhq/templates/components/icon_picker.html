@@ -26,16 +26,16 @@
 
         <input type="hidden" name="{{ input_name }}" id="hidden-{{ p_id }}" value="{{ selected_icon }}">
 
-        <button type="button" aria-label="Choose an icon" onclick="toggleIconDropdown('dropdown-{{ p_id }}')" class="w-14 h-14 bg-stone-50 border border-stone-200 rounded-2xl flex items-center justify-center text-stone-600 hover:bg-stone-100 hover:border-stone-300 transition-all focus:ring-2 focus:ring-brand-200 outline-none group">
+        <button type="button" aria-label="Choose an icon" onclick="toggleIconDropdown('dropdown-{{ p_id }}')" class="w-14 h-14 bg-stone-50 border border-stone-200 rounded-2xl flex items-center justify-center text-stone-600 hover:bg-stone-100 hover:border-stone-300 transition-colors focus:ring-2 focus:ring-brand-200 outline-none group">
             <div id="display-container-{{ p_id }}">
                 <i data-lucide="{{ selected_icon }}" class="w-6 h-6 transition-transform text-brand-600"></i>
             </div>
         </button>
 
-        <div id="dropdown-{{ p_id }}" class="hidden absolute z-50 left-0 top-full mt-2 bg-white border border-stone-100 rounded-2xl shadow-2xl p-4 w-80 origin-top-left">
+        <div id="dropdown-{{ p_id }}" class="menu hidden absolute z-50 left-0 top-full mt-2 bg-white border border-stone-100 rounded-2xl shadow-2xl p-4 w-80 origin-top-left">
             <div class="flex justify-between items-center mb-3 pb-2 border-b border-stone-50">
                 <span class="text-xs font-bold text-stone-400 ">Choose Icon</span>
-                <button type="button" aria-label="Close" onclick="toggleIconDropdown('dropdown-{{ p_id }}')" class="text-stone-400 hover:text-stone-700 bg-stone-50 p-1 rounded-lg">
+                <button type="button" aria-label="Close" onclick="toggleIconDropdown('dropdown-{{ p_id }}')" class="icon-btn">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -45,7 +45,7 @@
                 <button type="button" 
                         data-icon-name="{{ icon_name }}"
                         onclick="selectPickerIcon('{{ p_id }}', '{{ icon_name }}')"
-                        class="w-10 h-10 flex items-center justify-center rounded-xl transition-all hover:bg-brand-50 hover:text-brand-600 
+                        class="w-10 h-10 flex items-center justify-center rounded-xl transition-colors hover:bg-brand-50 hover:text-brand-600 
                         {% if icon_name == selected_icon %}
                             bg-brand-100 text-brand-700 border-2 border-brand-400
                         {% else %}
