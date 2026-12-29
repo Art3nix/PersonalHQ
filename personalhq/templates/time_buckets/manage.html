@@ -107,18 +107,14 @@
         
         <header class="flex justify-between items-end gap-8 mb-16 border-b border-stone-100 pb-6">
             <div class="max-w-2xl">
-                <h1 class="text-3xl font-light text-stone-900 tracking-tight">Time Buckets</h1>
-                <p class="text-sm font-medium mt-2 leading-relaxed {% if 'urgent' in (ai_map_subtitle|string|lower) %}text-rose-600 font-bold flex items-center gap-2{% else %}text-stone-400{% endif %}">
-                    {% if 'urgent' in (ai_map_subtitle|string|lower) %}
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                    {% endif %}
-                    {{ ai_map_subtitle | default('Give the big things a decade, before the decade goes by.', true) }}
-                </p>
+                <h1 class="text-3xl font-normal text-stone-900 tracking-tight sm:text-4xl">Time Buckets</h1>
+                    <p class="mt-2 text-stone-600">What you want to do in life, placed in the years it fits best.</p>
+                    {% if ai_map_subtitle and current_user.access_level >= 2 %}<p class="mt-1 text-sm text-stone-500">{{ ai_map_subtitle }}</p>{% endif %}
             </div>
             <div class="flex items-center gap-3 shrink-0">
                 {% if current_user.access_level >= 2 %}
                     <button onclick="document.getElementById('slide-over-labels').classList.remove('translate-x-full')" class="btn btn-outline">
-                        Manage Labels
+                        Labels
                     </button>
                     <button onclick="document.getElementById('slide-over').classList.remove('translate-x-full')" class="btn btn-outline">
                         Add with details
@@ -126,7 +122,7 @@
                 {% else %}
                     <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> 
-                        Upgrade to Plan Life
+                        See Pro plans
                     </a>
                 {% endif %}
             </div>
@@ -141,14 +137,14 @@
                 <div class="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-brand-600">
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.5"></path><path d="M3 10.5 12 3l9 7.5"></path><path d="M9 22v-6h6v6"></path></svg>
                 </div>
-                <h2 class="text-2xl font-normal text-stone-900 tracking-tight mb-2">When does your clock start?</h2>
-                <p class="text-sm font-medium text-stone-500 mb-8 leading-relaxed">To accurately map your life experiences to your age, we need to know your date of birth. This locks your timeline into place.</p>
+                <h2 class="text-2xl font-normal text-stone-900 tracking-tight mb-2">When were you born?</h2>
+                <p class="text-sm font-medium text-stone-500 mb-8 leading-relaxed">Kairos uses this to place each plan in the years of your life.</p>
                 
                 <form action="{{ url_for('time_buckets_view.set_dob') }}" method="POST" class="flex items-center gap-3 max-w-sm mx-auto">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <input type="date" name="date_of_birth" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-500 outline-none font-medium text-stone-600">
                     <button type="submit" class="btn btn-primary whitespace-nowrap">
-                        Set Birthday
+                        Save
                     </button>
                 </form>
             </div>
@@ -161,11 +157,12 @@
                     {% if buckets %}
                         {% for bucket in buckets %}
                         <div class="relative pl-20">
-                            <div class="absolute left-[1.9rem] top-2.5 z-10 h-3 w-3 rounded-full bg-brand-600 ring-4 ring-white"></div>
+                            {% set is_now = bucket.start_date <= today <= bucket.end_date %}
+                            <div class="absolute left-[1.9rem] top-2.5 z-10 h-3 w-3 rounded-full ring-4 ring-white {% if is_now %}bg-brand-600{% else %}border-2 border-stone-300 bg-white{% endif %}"></div>
                             
                             <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
                                 <div class="flex-1">
-                                    <h2 class="text-2xl font-normal text-stone-900 tracking-tight">{{ bucket.name }}</h2>
+                                    <h2 class="text-2xl font-normal text-stone-900 tracking-tight">{{ bucket.name }}{% if is_now %} <span class="ml-2 text-base text-amber-600">Now</span>{% endif %}</h2>
                                     <p class="text-xs font-bold text-brand-500 mt-1">{{ bucket.theme }}</p>
                                     
                                     {% if bucket.ai_insight %}
@@ -264,7 +261,7 @@
                                                 {% endif %}
                                             </div>
                                             {% if current_user.access_level >= 2 %}
-                                            <div class="opacity-0 group-hover:opacity-100 transition-opacity ml-2 shrink-0">
+                                            <div class="ml-2 shrink-0">
                                                 <button type="button" 
                                                         data-id="{{ link.experience.id }}"
                                                         data-name="{{ link.experience.name }}"
@@ -312,25 +309,19 @@
                     {% else %}
                         <div class="text-center py-12">
                             <p class="text-sm font-medium text-stone-400">
-                                {{ ai_lifemap_empty_state | default("Your life map is currently empty. Add your first time bucket below.", true) }}
+                                {{ ai_lifemap_empty_state | default("No time buckets yet.", true) }}
                             </p>
                         </div>
                     {% endif %}
 
                     {% if current_user.date_of_birth %}
                     <div class="relative pl-20 pt-4">
-                        <div class="absolute left-[1.65rem] top-1/2 -translate-y-1/2 w-5 h-5 bg-stone-50 border-4 border-stone-200 rounded-full z-10"></div>
                         
                         {% if current_user.access_level >= 2 %}
-                        <button onclick="document.getElementById('slide-over-bucket').classList.remove('translate-x-full')" class="w-full border-2 border-dashed border-stone-200 rounded-2xl p-6 hover:bg-stone-50 hover:border-stone-300 transition-colors group flex items-center justify-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-400 group-hover:text-stone-600 group-hover:bg-stone-200 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            </div>
-                            <span class="text-sm font-bold text-stone-500 group-hover:text-stone-700">Add a new Time Bucket</span>
-                        </button>
+                        <button type="button" onclick="document.getElementById('slide-over-bucket').classList.remove('translate-x-full')" class="btn btn-outline">Add a time bucket</button>
                         {% else %}
-                        <a href="{{ url_for('settings.index') }}#pricing" class="w-full border-2 border-dashed border-stone-200 rounded-2xl p-6 hover:bg-stone-50 transition-colors group flex items-center justify-center gap-3 text-stone-400">
-                            <span class="text-sm font-bold">Upgrade to add Time Buckets</span>
+                        <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-outline">
+                            <span class="text-sm font-bold">Time Buckets are part of Pro</span>
                         </a>
                         {% endif %}
                     </div>
@@ -342,12 +333,8 @@
         <div class="mt-16 border border-stone-200 rounded-xl overflow-hidden bg-white max-w-4xl mx-auto">
                 <button type="button" onclick="document.getElementById('lifemap-guide-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 hover:bg-white transition-colors text-left group">
                     <div class="flex items-center gap-3">
-                        <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
-                        </div>
                         <div>
-                            <h2 class="text-xs font-bold text-stone-900 ">How to optimize your lifetime</h2>
-                            <p class="text-xs font-medium text-stone-500 mt-0.5">The Core Philosophy</p>
+                            <h2 class="font-bold text-stone-900">How time buckets work</h2>
                         </div>
                     </div>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -460,12 +447,8 @@
                 <div class="mt-4 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('experience-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to maximize fulfillment</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to maximize fulfillment</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -547,12 +530,8 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('bucket-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to map your timeline</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to map your timeline</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -651,12 +630,8 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('experience-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to maximize fulfillment</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to maximize fulfillment</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -737,12 +712,8 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('bucket-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to map your timeline</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to map your timeline</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -781,7 +752,7 @@
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
                 <div>
-                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Manage Labels</h2>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Labels</h2>
                     <p class="text-xs font-bold text-stone-400 mt-1">Themes & Emotions</p>
                 </div>
                 <button onclick="document.getElementById('slide-over-labels').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
@@ -916,12 +887,8 @@
                 <div class="mt-8 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('labels-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to tag experiences</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">The Labeling System</p>
+                                <h2 class="font-bold text-stone-900">How to tag experiences</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>

@@ -47,10 +47,9 @@ def manage():
     for day, count in counts_by_day.items():
         dow_counts[day.weekday()] += count
 
-    # The last 7 days per habit. The date goes back to the toggle API when a square is clicked.
+    # The last 7 days per habit, as squares that can be tapped to change a day
     habit_history = {
-        h.id: [((today - timedelta(days=i)) in logs[h.id], (today - timedelta(days=i)).isoformat())
-               for i in range(6, -1, -1)]
+        h.id: [((today - timedelta(days=i)) in logs[h.id], today - timedelta(days=i)) for i in range(6, -1, -1)]
         for h in all_habits
     }
 

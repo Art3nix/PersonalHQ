@@ -16,14 +16,16 @@
 </style>
 
 {# label, endpoint, icon, needs Pro, the endpoints that count as this page #}
-{% set pages = [
+{% set daily_pages = [
     ('Dashboard', 'dashboard.index', 'layout-dashboard', false, ['dashboard.index']),
-    ('Inbox', 'braindumps_view.index', 'inbox', false, ['braindumps_view.index']),
-    ('Deep Work', 'focus_view.planner', 'timer', false, ['focus_view.planner']),
     ('Habits', 'habits_view.manage', 'list-checks', false, ['habits_view.manage', 'habits_view.habit_calendar']),
+    ('Deep Work', 'focus_view.planner', 'timer', false, ['focus_view.planner']),
+    ('Inbox', 'braindumps_view.index', 'inbox', false, ['braindumps_view.index'])
+] %}
+{% set life_pages = [
     ('Journals', 'journals_view.index', 'book-open', true, ['journals_view.index', 'journals_view.entries', 'journals_view.write']),
-    ('Time Buckets', 'time_buckets_view.manage', 'map', true, ['time_buckets_view.manage']),
-    ('Identity', 'identities_view.matrix', 'user', true, ['identities_view.matrix'])
+    ('Identity', 'identities_view.matrix', 'user', true, ['identities_view.matrix']),
+    ('Time Buckets', 'time_buckets_view.manage', 'map', true, ['time_buckets_view.manage'])
 ] %}
 {% set here = request.endpoint or '' %}
 {% set side_link = 'sidebar-link flex min-h-[44px] items-center gap-3 rounded px-3 text-sm transition-colors' %}
@@ -41,8 +43,10 @@
             <a href="{{ url_for('dashboard.index') }}" class="flex min-h-[44px] items-center gap-3" aria-label="Kairos, go to the dashboard">{{ logo(on_dark=true) }}</a>
         </div>
 
-        <nav class="custom-scrollbar flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main">
-            {% for label, endpoint, icon, needs_pro, endpoints in pages %}
+        <nav class="custom-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">
+            {% for group, group_pages in [('Every day', daily_pages), ('Bigger picture', life_pages)] %}
+            <p class="sidebar-text px-3 pb-1 text-sm text-stone-300 {% if not loop.first %}pt-5{% endif %}">{{ group }}</p>
+            {% for label, endpoint, icon, needs_pro, endpoints in group_pages %}
             {% set current = here in endpoints %}
             <a href="{{ url_for(endpoint) }}" title="{{ label }}" {% if current %}aria-current="page"{% endif %}
                class="{{ side_link }} {% if current %}bg-white/10 font-bold text-white{% else %}text-stone-300 hover:bg-white/5 hover:text-white{% endif %}">
@@ -50,6 +54,7 @@
                 <span class="sidebar-text flex-1 truncate">{{ label }}</span>
                 {% if needs_pro and current_user.access_level < 2 %}<span class="sidebar-text text-xs text-amber-400">Pro</span>{% endif %}
             </a>
+            {% endfor %}
             {% endfor %}
         </nav>
 
@@ -88,7 +93,7 @@
     </main>
 
     <nav class="grid shrink-0 grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Quick access">
-        {% for label, endpoint, icon, needs_pro, endpoints in pages[:4] %}
+        {% for label, endpoint, icon, needs_pro, endpoints in daily_pages %}
         {% set current = here in endpoints %}
         <a href="{{ url_for(endpoint) }}" {% if current %}aria-current="page"{% endif %}
            class="flex min-h-[56px] flex-col items-center justify-center gap-1 border-t-2 text-xs {% if current %}border-amber-500 font-bold text-stone-900{% else %}border-transparent text-stone-500{% endif %}">

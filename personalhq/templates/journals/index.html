@@ -61,19 +61,11 @@
         
         <header class="flex justify-between items-end mb-10 border-b border-stone-100 pb-6">
             <div>
-                <h1 class="text-3xl font-light text-stone-900 tracking-tight flex items-center gap-3">
+                <h1 class="text-3xl font-normal text-stone-900 tracking-tight sm:text-4xl flex items-center gap-3">
                     Journals
                 </h1>
-                <p class="text-sm font-medium mt-2 leading-relaxed {% if 'Warning' in (ai_journals_subtitle|string) %}text-amber-600 font-bold flex items-center gap-2{% else %}text-stone-400{% endif %}">
-                    {% if 'Warning' in (ai_journals_subtitle|string) %}
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                    {% endif %}
-                    {% if current_user.access_level >= 2 %}
-                        {{ ai_journals_subtitle | default('A line is enough for an entry.', true) }}
-                    {% else %}
-                        A line is enough for an entry.
-                    {% endif %}
-                </p>
+                    <p class="mt-2 text-stone-600">Notes about your days. One line is enough.</p>
+                    {% if ai_journals_subtitle and current_user.access_level >= 2 %}<p class="mt-1 text-sm text-stone-500">{{ ai_journals_subtitle }}</p>{% endif %}
             </div>
             {% if current_user.access_level >= 2 %}
                 <button onclick="document.getElementById('slide-over-journal').classList.remove('translate-x-full')" class="btn btn-outline">
@@ -83,7 +75,7 @@
             {% else %}
                 <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-primary">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    Upgrade to Create
+                    See Pro plans
                 </a>
             {% endif %}
         </header>
@@ -102,7 +94,7 @@
                         
                         <div class="mb-3 pr-16">
                             <h2 class="flex items-start gap-3 text-2xl font-normal tracking-tight"><i data-lucide="{{ journal.icon or 'book-open' }}" class="mt-1 h-5 w-5 shrink-0 text-{{ theme }}-500"></i>{{ journal.name }}</h2>
-                            <p class="mt-1 text-sm text-stone-500">{% if journal.frequency.name == 'ON_DEMAND' %}Whenever you like{% else %}A {{ journal.frequency.value|lower }} prompt{% endif %}</p>
+                            <p class="mt-1 text-sm text-stone-500">{% if journal.frequency.name == 'ON_DEMAND' %}Whenever you like{% else %}A new question every {{ {'DAILY': 'day', 'WEEKLY': 'week', 'MONTHLY': 'month', 'YEARLY': 'year'}[journal.frequency.name] }}{% endif %}</p>
                         </div>
                         
                         {% if journal.description %}
@@ -131,7 +123,7 @@
                         </div>
                         {% endif %}
                         
-                        <div class="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity z-20 flex items-center gap-1 bg-white">
+                        <div class="absolute right-0 top-0 z-20 flex items-center gap-1 bg-white">
                             <button type="button" 
                                     data-id="{{ journal.id }}"
                                     data-name="{{ journal.name }}"
@@ -172,12 +164,8 @@
         <div class="mt-16 border border-stone-200 rounded-xl overflow-hidden bg-white max-w-3xl">
             <button type="button" onclick="document.getElementById('journals-guide-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 hover:bg-white transition-colors text-left group">
                 <div class="flex items-center gap-3">
-                    <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                    </div>
                     <div>
-                        <h2 class="text-xs font-bold text-stone-900 ">How to map your mind</h2>
-                        <p class="text-xs font-medium text-stone-500 mt-0.5">The Reference Engine</p>
+                        <h2 class="font-bold text-stone-900">How to use journals</h2>
                     </div>
                 </div>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -271,12 +259,8 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('journal-pedagogy-new').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to build a journal</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">The Compartmentalization Rule</p>
+                                <h2 class="font-bold text-stone-900">What makes a good journal</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -339,7 +323,7 @@
                     </div>
 
                     <div>
-                        <label for="edit-journal-frequency" class="block text-xs font-bold text-stone-900 mb-2">Prompt Rotation</label>
+                        <label for="edit-journal-frequency" class="block text-xs font-bold text-stone-900 mb-2">How often you get a new question</label>
                         <select name="frequency" id="edit-journal-frequency" class="field appearance-none cursor-pointer">
                             {% for freq in JournalFrequency %}
                                 <option value="{{ freq.name }}">{{ freq.value|title }}</option>
@@ -355,12 +339,8 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('journal-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to build a journal</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">The Compartmentalization Rule</p>
+                                <h2 class="font-bold text-stone-900">What makes a good journal</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>

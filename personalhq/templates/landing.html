@@ -39,7 +39,7 @@
 {% endblock %}
 
 {% set wrap = 'mx-auto max-w-7xl px-5 sm:px-8 lg:px-12' %}
-{% set h2 = 'max-w-3xl text-4xl font-light leading-[1.1] tracking-tight sm:text-5xl' %}
+{% set h2 = 'max-w-3xl text-4xl font-normal leading-[1.1] tracking-tight sm:text-5xl' %}
 {% set h3 = 'text-2xl font-normal tracking-tight sm:text-3xl' %}
 {% set start_url = url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.register') %}
 {% set start_label = 'Open Kairos' if current_user.is_authenticated else 'Start free' %}
@@ -47,21 +47,17 @@
 {% block content %}
 <section class="overflow-hidden bg-brand-900 text-stone-50">
     <div class="{{ wrap }} pt-12 sm:pt-20">
-        <h1 class="max-w-4xl text-5xl font-light leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">You’ve read the books. This is for the week it falls apart.</h1>
-        <div class="mt-8 grid items-end gap-8 lg:grid-cols-[1.2fr_1fr]">
-            <p class="max-w-xl text-lg leading-relaxed text-stone-300">Kairos is a habit tracker, focus timer, inbox and journal in one calm place, and it still works after ten days away. No streaks, and nothing to catch up on.</p>
-            <div class="lg:justify-self-end">
-                <div class="flex flex-wrap gap-3">
-                    <a href="{{ start_url }}" class="btn btn-light min-h-[52px] px-8 text-base">{{ start_label }}</a>
-                    <a href="#how-it-works" class="btn btn-outline-light min-h-[52px] px-7 text-base">See how it works</a>
-                </div>
-                <p class="mt-3 text-sm text-stone-300">Free for three habits. No card needed.</p>
-            </div>
+        <h1 class="max-w-4xl text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">The habit tracker for people who miss days</h1>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-stone-300 sm:text-xl sm:leading-relaxed">Miss a day, or ten, and nothing resets. Kairos counts the days you did show up, then gives you one small thing to do next. A focus timer, an inbox and a journal come with it.</p>
+        <div class="mt-9 flex flex-wrap gap-3">
+            <a href="{{ start_url }}" class="btn btn-light min-h-[52px] px-8 text-base">{{ start_label }}</a>
+            <a href="#how-it-works" class="btn btn-outline-light min-h-[52px] px-7 text-base">See how it works</a>
         </div>
+        <p class="mt-4 text-sm text-stone-300">Free for three habits. No card needed.</p>
         <picture>
             <source media="(max-width: 639px)" srcset="{{ url_for('static', filename='img/dashboard-phone.webp') }}" width="780" height="1280">
-            <img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2560" height="1440" fetchpriority="high"
-                 alt="The Kairos dashboard: one suggested next step, a habit list with the days you showed up, and a one-tap focus timer"
+            <img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2560" height="1600" fetchpriority="high"
+                 alt="The Kairos dashboard: one suggested next step with a start button, and today’s habits below it"
                  class="rise mt-12 h-auto w-full rounded-t-lg border border-b-0 border-white/15 sm:mt-16">
         </picture>
     </div>
@@ -69,8 +65,8 @@
 
 <section id="how-it-works" class="scroll-mt-8 py-20 sm:py-28">
     <div class="{{ wrap }}">
-        <h2 class="{{ h2 }}">Four books people love, built into how your day works</h2>
-        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-600">You know the ideas already. The hard part is using them on a Thursday when you are tired, so Kairos does the remembering.</p>
+        <h2 class="{{ h2 }}">Four tools, each built on a good book</h2>
+        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-600">You don’t need to have read them. Each tool does one job, and it works on its own.</p>
 
         {% macro feature(title, text, book, flip=false, note='') %}
         <article class="mt-16 grid items-center gap-8 sm:mt-24 lg:grid-cols-2 lg:gap-20">
@@ -83,7 +79,7 @@
         </article>
         {% endmacro %}
 
-        {% call feature('Small enough to do on a bad day', 'Every habit has a small version. One page counts as reading, and it goes on the record like any other day.', 'Atomic Habits') %}
+        {% call feature('Habits with a small version', 'Every habit can have a version for bad days. One page counts as reading, and it goes on the record like any other day.', 'Atomic Habits') %}
         <div class="border-t-2 border-amber-500 bg-stone-50 p-7 sm:p-10" role="img" aria-label="A habit card for Read, with a button for the small version and one for all of it">
             <p class="text-sm text-stone-500">One of the things you come back to most.</p>
             <p class="mt-2 text-5xl font-light tracking-tight">Read</p>
@@ -93,7 +89,7 @@
         </div>
         {% endcall %}
 
-        {% call feature('Protected time for one thing', 'One tap starts the timer, with nothing to fill in first. The rest of Kairos steps back until you are done.', 'Deep Work', true) %}
+        {% call feature('A timer that starts in one tap', 'Press start and work on one thing, with nothing to fill in first. The rest of Kairos steps back until you are done.', 'Deep Work', true) %}
         <div class="bg-brand-900 p-7 text-stone-50 sm:p-10" role="img" aria-label="The focus timer, with 27 minutes left of 45">
             <p class="text-sm text-stone-300">Deep work</p>
             <p class="mt-2 text-2xl font-light">Finish chapter two</p>
@@ -103,7 +99,7 @@
         </div>
         {% endcall %}
 
-        {% call feature('Out of your head in a second', 'Write any thought down in one line. What you don’t get to moves to Someday, so it never becomes a guilty pile.', 'Getting Things Done') %}
+        {% call feature('An inbox for loose thoughts', 'Write any thought down in one line. What you don’t get to moves to Someday, so it never becomes a guilty pile.', 'Getting Things Done') %}
         <ul class="border border-stone-200 px-7 py-4 sm:px-10 sm:py-6">
             {% for thought, when in [('Call the dentist', 'Today'), ('Idea for the talk', 'Yesterday'), ('Repaint the balcony', 'Someday'), ('Learn to make ramen', 'Someday')] %}
             <li class="flex justify-between gap-4 border-b border-stone-200 py-4 text-lg last:border-0"><span>{{ thought }}</span><span class="text-stone-500">{{ when }}</span></li>
@@ -111,7 +107,7 @@
         </ul>
         {% endcall %}
 
-        {% call feature('The big things get a date', 'Place the trips, projects and people that matter into the years they fit, before those years pass.', 'Die With Zero', true, '. Part of the Pro plan.') %}
+        {% call feature('A plan for the big things', 'Place the trips, projects and people that matter into the years they fit, before those years pass.', 'Die With Zero', true, '. Part of the Pro plan.') %}
         <ul class="bg-stone-50 px-7 py-4 sm:px-10 sm:py-6">
             {% for years, plan in [('20s', 'Live abroad for a year'), ('30s', 'See the northern lights'), ('40s', 'Walk the Camino'), ('50s', 'Teach what I know')] %}
             <li class="flex items-baseline gap-6 border-b border-stone-200 py-4 text-lg last:border-0"><span class="w-16 text-3xl font-light">{{ years }}</span><span>{{ plan }}</span></li>
@@ -123,7 +119,7 @@
 
 <section class="bg-brand-900 py-20 text-stone-50 sm:py-28">
     <div class="{{ wrap }}">
-        <h2 class="{{ h2 }}">A habit tracker for the days you don’t show up</h2>
+        <h2 class="{{ h2 }}">What happens when you miss a few days</h2>
         <table class="mt-12 block w-full text-left text-lg sm:table">
             <thead class="sr-only text-base text-stone-300 sm:not-sr-only sm:table-header-group">
                 <tr><th scope="col" class="w-1/3 pb-4 font-normal">What happens</th><th scope="col" class="w-1/3 pb-4 font-normal">In a streak app</th><th scope="col" class="pb-4 font-normal text-amber-400">In Kairos</th></tr>

@@ -3,19 +3,21 @@
 {% block title %}Dashboard | Kairos{% endblock %}
 
 {% block app_content %}
+{% set is_new = not current_user.identities and not current_user.habits and not current_user.journals %}
+{% set has_next = (habits or suggestions) and not session_running and not welcome_back and day_size != 'rest' %}
 {% from "components/capture_choices.html" import capture_choices %}
 <div id="focus-overlay" class="pointer-events-none fixed inset-0 z-[100] bg-brand-950/95 opacity-0 transition-opacity duration-300 ease-out"></div>
 
 <div id="dashboard-content-row" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
-<div class="mx-auto w-full max-w-6xl px-5 pb-16 pt-5 sm:px-8 lg:px-12 lg:pt-8">
+<div class="mx-auto w-full max-w-3xl px-5 pb-20 pt-5 sm:px-8 lg:pt-10">
 
-    {# ── Write anything ─────────────────────────────────────────────── #}
+    {# One column, read from the top: write it down, do one thing, tick habits, answer one question, look back #}
     <div class="relative">
         <label for="thought-catcher" class="sr-only">Write something down</label>
         <i data-lucide="pen-line" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400"></i>
-        <input type="text" id="thought-catcher" placeholder="Write anything" autocomplete="off" class="field h-14 pl-12 pr-24 text-lg">
+        <input type="text" id="thought-catcher" placeholder="Write a thought for your inbox" autocomplete="off" class="field h-12 pl-12 md:pr-14">
         <kbd id="shortcut-hint" title="Press / to write from anywhere on this page" class="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-stone-300 px-2 font-sans text-sm text-stone-500 md:block">/</kbd>
-        <button type="button" id="send-thought-btn" onclick="submitThought()" class="btn btn-primary absolute right-1.5 top-1.5 hidden">Save</button>
+        <button type="button" id="send-thought-btn" onclick="submitThought()" class="btn btn-primary absolute right-0.5 top-0.5 hidden">Save</button>
 
         <div id="capture-choices" class="absolute inset-x-0 top-full z-30 mt-1 hidden rounded border border-stone-300 bg-white p-4 shadow-2xl">
             <p class="pb-3 text-sm text-stone-500">Save keeps it in your inbox. Or straight away:</p>
@@ -27,39 +29,25 @@
         </div>
     </div>
 
-    {# On a phone the two columns dissolve, so their parts can follow one another by importance #}
-    <div class="mt-8 flex flex-col gap-10 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-14">
+    <div class="mt-10 space-y-14">
+            <section aria-labelledby="greeting">
+                <p class="text-stone-500">{{ today.strftime('%A') }}, {{ today.day }} {{ today.strftime('%B') }}</p>
+                <h1 id="greeting" class="mt-1 text-3xl font-normal tracking-tight sm:text-4xl">{{ greeting }}, {{ current_user.first_name }}</h1>
 
-        <div class="contents lg:block lg:space-y-12">
-            <section class="order-1" aria-labelledby="greeting">
-                <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-                    <div>
-                        <p class="text-sm text-stone-500">{{ today.strftime('%A') }}, {{ today.day }} {{ today.strftime('%B') }}</p>
-                        <h1 id="greeting" class="mt-1 text-3xl font-light tracking-tight">{{ greeting }}, {{ current_user.first_name }}</h1>
-                    </div>
-
-                    {% if habits %}
-                    <form method="POST" action="{{ url_for('dashboard.change_day_size') }}">
-                        <div class="flex rounded border border-stone-300" role="group" aria-label="How much today can hold">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        {% for size, label, hint in [
-                            ('full', 'Full day', 'Everything is on the table'),
-                            ('light', 'Light day', 'Small versions only, deep work set aside'),
-                            ('rest', 'Rest day', 'Nothing is asked of you')
-                        ] %}
-                        <button name="size" value="{{ size }}" title="{{ hint }}" aria-pressed="{{ 'true' if day_size == size else 'false' }}"
-                            class="min-h-[44px] px-4 text-sm transition-colors {% if day_size == size %}bg-brand-600 font-bold text-white{% else %}text-stone-600 hover:bg-stone-100 hover:text-stone-900{% endif %}">{{ label }}</button>
-                        {% endfor %}
-                        </div>
-                    </form>
-                    {% endif %}
-                </div>
+                {% if habits and day_size == 'light' and not welcome_back %}
+                <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-3 flex flex-wrap items-center gap-x-5 text-stone-600">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <span>This is a light day, so the small versions come first.</span>
+                    <button name="size" value="full" class="link min-h-[44px]">Back to a full day</button>
+                    <button name="size" value="rest" class="link min-h-[44px]">Rest instead</button>
+                </form>
+                {% endif %}
 
                 {% if ai_daily_briefing %}
                 <p class="mt-4 max-w-2xl leading-relaxed text-stone-600">{{ ai_daily_briefing }}</p>
                 {% endif %}
 
-                {% if not current_user.identities and not current_user.habits and not current_user.journals %}
+                {% if is_new %}
                 <div class="mt-8 rounded bg-brand-900 p-6 text-stone-50 sm:p-8">
                     <h2 class="text-2xl font-light tracking-tight">Start with one small thing</h2>
                     <p class="mt-2 max-w-xl leading-relaxed text-stone-300">Add a habit you could manage on a bad day. Everything else in Kairos can wait until you want it.</p>
@@ -90,13 +78,18 @@
                 <div class="mt-8 bg-stone-50 p-6 sm:p-8">
                     <h2 class="text-2xl font-light tracking-tight">Nothing is asked of you today.</h2>
                     <p class="mt-2 text-stone-600">Everything is still here if you feel like it. Tomorrow starts as a normal day.</p>
+                    <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-5 flex flex-wrap gap-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button name="size" value="full" class="btn btn-outline">Back to a full day</button>
+                        <button name="size" value="light" class="btn btn-quiet">Make it a light day</button>
+                    </form>
                 </div>
-                {% elif (habits or suggestions) and not session_running %}
+                {% elif has_next %}
                 <div id="next-up" class="mt-8 border-t-2 border-amber-500 bg-stone-50 p-6 sm:p-8">
                     {% for item in suggestions %}
-                    <div class="next-card reveal {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
-                        <p class="text-sm text-stone-500">{{ item.reason }}</p>
-                        <h2 class="mt-2 break-words text-4xl font-light tracking-tight sm:text-5xl">{{ item.title }}</h2>
+                    <div class="next-card reveal {% if not loop.first %}hidden{% endif %}" data-key="{{ 'habit-%d' % item.habit.id if item.habit else 'session-%d' % item.session.id }}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
+                        <h2 class="break-words text-3xl font-normal tracking-tight sm:text-4xl"><span class="mb-2 block text-base tracking-normal text-stone-600">{{ 'Next, a habit' if item.habit else 'Next, deep work' }}</span>{{ item.title }}</h2>
+                        <p class="mt-2 text-stone-600">{{ item.reason }}</p>
                         {% if item.habit and (item.habit.trigger or item.habit.tiny_version) %}
                         <dl class="mt-4 space-y-1 text-stone-600">
                             {% if item.habit.trigger %}<div class="flex gap-2"><dt class="text-stone-500">When</dt><dd>{{ item.habit.trigger }}</dd></div>{% endif %}
@@ -116,17 +109,19 @@
                             {% else %}
                                 <button type="button" onclick="openSession({{ item.session.id }})" class="btn btn-primary">Start {{ item.session.target_duration_minutes }} minutes</button>
                             {% endif %}
-                            {% if suggestions|length > 1 %}
-                            <button type="button" onclick="showNextCard()" class="next-skip btn btn-quiet">Something else</button>
-                            {% endif %}
+                            <button type="button" onclick="toggleOptions()" aria-expanded="false" aria-controls="deep-work-start" class="options-toggle btn btn-quiet">Something else <i data-lucide="chevron-down" class="h-4 w-4"></i></button>
                         </div>
                     </div>
                     {% endfor %}
                     <div id="next-done" class="reveal {% if suggestions %}hidden{% endif %}" aria-live="polite">
                         <h2 id="next-done-title" class="text-3xl font-light tracking-tight">That is enough for today.</h2>
                         <p id="next-done-text" class="mt-2 text-stone-600">Close the app with a clear conscience.</p>
-                        <button type="button" id="next-more" onclick="showNextCard()" class="btn btn-outline mt-6 hidden">One more, if you feel like it</button>
+                        <div class="mt-6 flex flex-wrap items-center gap-3">
+                            <button type="button" id="next-more" onclick="showNextCard()" class="btn btn-outline hidden">One more, if you feel like it</button>
+                            <button type="button" onclick="toggleOptions()" aria-expanded="false" aria-controls="deep-work-start" class="options-toggle btn btn-quiet">Something else <i data-lucide="chevron-down" class="h-4 w-4"></i></button>
+                        </div>
                     </div>
+                    <div id="deep-work-start" class="reveal hidden">{% include "components/deep_work_start.html" %}</div>
                 </div>
                 {% endif %}
 
@@ -170,21 +165,19 @@
             </section>
 
             {# ── Habits ─────────────────────────────────────────────── #}
-            <section class="order-4" aria-labelledby="habits-title">
-                <div class="flex flex-wrap items-center justify-between gap-x-6 border-b border-stone-300">
-                    <h2 id="habits-title" class="py-3 text-lg font-bold">Habits <span id="done-today" class="ml-2 text-sm font-normal text-stone-500" aria-live="polite">{% if done_today %}{{ done_today }} done today{% endif %}</span></h2>
-                    <div class="-mb-px flex gap-6" role="group" aria-label="Which habits to show">
-                        {% set tab = 'min-h-[44px] border-b-2 text-sm transition-colors aria-pressed:border-stone-900 aria-pressed:font-bold aria-pressed:text-stone-900 border-transparent text-stone-500 hover:text-stone-900' %}
-                        <button type="button" onclick="switchHabitTab('DAILY')" id="tab-daily" aria-pressed="true" class="{{ tab }}">Daily</button>
-                        <button type="button" onclick="switchHabitTab('WEEKLY')" id="tab-weekly" aria-pressed="false" class="{{ tab }}">Weekly</button>
-                    </div>
-                </div>
+            {% if not is_new %}
+            <section aria-labelledby="habits-title">
+                <h2 id="habits-title" class="border-b border-stone-300 pb-3 text-lg font-bold">Your habits today <span id="done-today" class="ml-2 text-sm font-normal text-stone-500" aria-live="polite">{% if done_today %}{{ done_today }} done today{% endif %}</span></h2>
 
+                {% set daily = habits|selectattr('frequency.value', 'equalto', 'DAILY')|list %}
+                {% set weekly = habits|rejectattr('frequency.value', 'equalto', 'DAILY')|list %}
+                {% for title, group in [('', daily), ('Any day this week', weekly)] if group %}
+                {% if title %}<h3 class="mt-8 border-b border-stone-200 pb-3 text-stone-600">{{ title }}</h3>{% endif %}
                 <ul>
-                    {% for habit in habits %}
+                    {% for habit in group %}
                     {% set status = habit_statuses[habit.id] %}
                     {% set current_count = current_counts[habit.id] %}
-                    <li id="habit-card-{{ habit.id }}" class="habit-row-item flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 py-4" data-freq="{{ habit.frequency.value }}" data-target="{{ habit.target_count }}" data-status="{{ status }}" data-today="{{ 1 if today in habit_days[habit.id] else 0 }}" {% if habit.frequency.value != 'DAILY' %}style="display: none;"{% endif %}>
+                    <li id="habit-card-{{ habit.id }}" class="habit-row-item flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 py-4" data-target="{{ habit.target_count }}" data-status="{{ status }}" data-today="{{ 1 if today in habit_days[habit.id] else 0 }}">
                         <button type="button" id="habit-check-{{ habit.id }}" onclick="interactWithHabit({{ habit.id }}, 'toggle')" aria-pressed="{{ 'true' if status == 'COMPLETED' else 'false' }}" aria-label="{{ habit.name }} is done"
                                 class="habit-check group -m-1 flex h-11 w-11 shrink-0 items-center justify-center">
                             <span class="flex h-7 w-7 items-center justify-center rounded border border-stone-400 text-transparent transition-colors group-hover:border-brand-600 group-hover:text-brand-600 group-aria-pressed:border-brand-600 group-aria-pressed:bg-brand-600 group-aria-pressed:text-white">
@@ -193,25 +186,8 @@
                         </button>
 
                         <div class="min-w-0 flex-1 basis-48">
-                            <p class="flex items-center gap-2 text-lg">
-                                <i data-lucide="{{ habit.icon }}" class="h-4 w-4 shrink-0 text-stone-400"></i>
-                                <span id="habit-name-{{ habit.id }}" class="min-w-0 break-words">{{ habit.name }}</span>
-                            </p>
-                            {% if habit.identity %}
-                            <p id="habit-identity-{{ habit.id }}" title="{{ habit.identity.description or habit.identity.name }}" class="mt-0.5 flex items-center gap-2 text-sm text-stone-500">
-                                <span class="h-2 w-2 shrink-0 rounded-full bg-{{ habit.identity.color or 'brand' }}-500"></span>{{ habit.identity.name }}
-                            </p>
-                            {% endif %}
-                            {% if habit.tiny_version or habit.id in can_add_yesterday %}
-                            <div id="habit-extra-{{ habit.id }}" class="{% if status == 'COMPLETED' %}hidden{% endif %} flex flex-wrap gap-x-5 text-sm">
-                                {% if habit.tiny_version %}
-                                <button type="button" onclick="interactWithHabit({{ habit.id }}, 'tiny')" class="link py-1.5 text-left font-normal text-stone-600">Small version: {{ habit.tiny_version }}</button>
-                                {% endif %}
-                                {% if habit.id in can_add_yesterday %}
-                                <button type="button" onclick="logYesterday(this, {{ habit.id }})" class="link py-1.5 font-normal text-stone-600">Did it yesterday</button>
-                                {% endif %}
-                            </div>
-                            {% endif %}
+                            <p id="habit-name-{{ habit.id }}" class="break-words text-lg">{{ habit.name }}</p>
+                            <p id="rhythm-{{ habit.id }}" class="text-sm text-stone-500">{{ rhythms[habit.id].label }}</p>
                         </div>
 
                         {% if habit.target_count > 1 %}
@@ -222,73 +198,87 @@
                         </div>
                         {% endif %}
 
-                        <div id="rhythm-container-{{ habit.id }}" class="w-full pl-14 sm:w-44 sm:pl-0 sm:text-right">
-                            <span class="day-marks hidden sm:flex sm:justify-end" aria-hidden="true">{% for _ in range(rhythms[habit.id].month) %}<i></i>{% endfor %}</span>
-                            <span id="rhythm-{{ habit.id }}" class="text-sm text-stone-500">{{ rhythms[habit.id].label }}</span>
+                        {% if habit.tiny_version or habit.id in can_add_yesterday %}
+                        <div id="habit-extra-{{ habit.id }}" class="{% if status == 'COMPLETED' %}hidden{% endif %} flex w-full flex-wrap gap-x-5 pl-[3.25rem] text-sm">
+                            {% if habit.tiny_version %}
+                            <button type="button" onclick="interactWithHabit({{ habit.id }}, 'tiny')" class="link py-1.5 text-left font-normal text-stone-600">Did the small version: {{ habit.tiny_version }}</button>
+                            {% endif %}
+                            {% if habit.id in can_add_yesterday %}
+                            <button type="button" onclick="logYesterday(this, {{ habit.id }})" class="link py-1.5 font-normal text-stone-600">Did it yesterday</button>
+                            {% endif %}
                         </div>
+                        {% endif %}
 
-                        <p id="ai-note-container-{{ habit.id }}" class="{% if not habit.ai_insight and not habit.ai_celebration %}hidden{% endif %} w-full pl-14 text-sm leading-relaxed text-stone-500">
+                        <p id="ai-note-container-{{ habit.id }}" class="{% if not habit.ai_insight and not habit.ai_celebration %}hidden{% endif %} w-full pl-[3.25rem] text-sm leading-relaxed text-stone-500">
                             <span id="ai-text-{{ habit.id }}">{% if status == 'COMPLETED' and habit.ai_celebration %}{{ habit.ai_celebration }}{% else %}{{ habit.ai_insight or '' }}{% endif %}</span>
                         </p>
                     </li>
-                    {% else %}
-                    <li class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 py-6">
-                        <div class="max-w-md">
-                            <h3 class="text-lg">Pick one small thing</h3>
-                            <p class="mt-1 text-sm leading-relaxed text-stone-500">{{ ai_habit_empty_state | default("One habit is plenty to start with. Make it small enough for a bad day.", true) }}</p>
-                        </div>
-                        <a href="{{ url_for('habits_view.manage') }}" class="btn btn-outline">Add a habit</a>
-                    </li>
                     {% endfor %}
                 </ul>
+                {% endfor %}
+
+                {% if not habits %}
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 py-6">
+                    <p class="max-w-md leading-relaxed text-stone-600">{{ ai_habit_empty_state | default("One habit is plenty to start with. Make it small enough for a bad day.", true) }}</p>
+                    <a href="{{ url_for('habits_view.manage') }}" class="btn btn-outline">Add a habit</a>
+                </div>
+                {% elif day_size == 'full' and not welcome_back %}
+                <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-4 flex flex-wrap items-center gap-x-5 text-sm text-stone-600">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <span>Too much for today?</span>
+                    <button name="size" value="light" class="link min-h-[44px]">Only the small versions</button>
+                    <button name="size" value="rest" class="link min-h-[44px]">Take the day off</button>
+                </form>
+                {% endif %}
 
                 {% if set_aside and not session_running %}
                 <p class="mt-6 text-sm text-stone-500">Your planned deep work is set aside for today. <a href="{{ url_for('focus_view.planner') }}" class="link text-stone-900">See it</a></p>
                 {% endif %}
             </section>
-        </div>
+            {% endif %}
 
-        <div class="contents lg:block lg:space-y-10">
-            {% if invite %}<div class="order-2">{% include "components/invite_card.html" %}</div>{% endif %}
-
-            {% if not session_running %}
-            <section class="order-3" id="deep-work-start" aria-labelledby="deep-work-heading">
-                <h2 id="deep-work-heading" class="border-b border-stone-300 pb-3 text-lg font-bold">Deep work</h2>
+            {% if not has_next and not session_running %}
+            <section id="deep-work-start" aria-labelledby="deep-work-heading">
+                <h2 id="deep-work-heading" class="text-lg font-bold">Deep work</h2>
                 {% include "components/deep_work_start.html" %}
             </section>
             {% endif %}
 
+            {% if invite and not (is_new and invite.kind == 'habit') %}{% include "components/invite_card.html" %}{% endif %}
+
+            <div class="grid gap-12 border-t border-stone-300 pt-10 sm:grid-cols-2">
             {% if habits and days_shown_up %}
-            <section class="order-5" aria-labelledby="record-title">
-                <h2 id="record-title" class="border-b border-stone-300 pb-3 text-lg font-bold">Your last four weeks</h2>
-                <span class="day-marks day-marks-tall mt-5 flex" aria-hidden="true">{% for _ in range(days_shown_up) %}<i></i>{% endfor %}</span>
-                <p class="mt-3 text-stone-600">You showed up on {{ days_shown_up }} day{{ 's' if days_shown_up != 1 }}.</p>
+            <section aria-labelledby="record-title">
+                <h2 id="record-title" class="text-lg font-bold">Your last four weeks</h2>
+                <p class="mt-4"><span class="figures text-5xl font-light tracking-tight">{{ days_shown_up }}</span> day{{ 's' if days_shown_up != 1 }}</p>
+                <p class="mt-2 text-stone-600">That is how often you did at least one habit.</p>
+                <a href="{{ url_for('habits_view.habit_calendar') }}" class="link mt-2 inline-flex min-h-[44px] items-center text-sm">See them in the calendar</a>
             </section>
             {% endif %}
 
-            <section class="order-6" aria-labelledby="chapter-title">
-                <h2 id="chapter-title" class="border-b border-stone-300 pb-3 text-lg font-bold">This chapter</h2>
+            <section aria-labelledby="chapter-title">
+                <h2 id="chapter-title" class="text-lg font-bold">Your current time bucket</h2>
                 {% if active_bucket and current_user.access_level >= 2 %}
                 <h3 class="mt-4 text-2xl font-light tracking-tight">{{ active_bucket.name }}</h3>
                 <p class="mt-1 text-sm text-stone-500">{% if active_bucket.theme %}{{ active_bucket.theme }}, {% endif %}{{ time_left_str }}</p>
-                <div class="mt-4 h-0.5 bg-stone-200" role="img" aria-label="{{ bucket_progress|round|int }}% of this chapter has passed"><div class="h-full bg-amber-500" style="width: {{ bucket_progress }}%;"></div></div>
+                <div class="mt-4 h-0.5 bg-stone-200" role="img" aria-label="{{ bucket_progress|round|int }}% of this time bucket has passed"><div class="h-full bg-amber-500" style="width: {{ bucket_progress }}%;"></div></div>
                 <ul class="mt-4">
-                    {% for exp in upcoming_experiences[:4] %}
+                    {% for exp in upcoming_experiences[:3] %}
                     <li class="flex items-start gap-3 border-b border-stone-200 py-3">
                         <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-{{ exp.core_theme.color if exp.core_theme else 'stone' }}-500"></span>
                         <span class="min-w-0"><span class="block break-words">{{ exp.name }}</span>{% if exp.core_theme %}<span class="text-sm text-stone-500">{{ exp.core_theme.name }}</span>{% endif %}</span>
                     </li>
                     {% else %}
-                    <li class="py-3 text-stone-500">Everything you planned for this chapter has happened.</li>
+                    <li class="py-3 text-stone-500">Everything you planned for these years has happened.</li>
                     {% endfor %}
                 </ul>
-                <a href="{{ url_for('time_buckets_view.manage') }}" class="link mt-3 inline-flex min-h-[44px] items-center text-sm">See all your chapters</a>
+                <a href="{{ url_for('time_buckets_view.manage') }}" class="link mt-3 inline-flex min-h-[44px] items-center text-sm">See all your time buckets</a>
                 {% else %}
                 <p class="mt-4 leading-relaxed text-stone-600">{{ ai_chapter_empty_state | default('Give these years a name and a few things you want to have done in them.', true) }}</p>
-                <a href="{{ url_for('time_buckets_view.manage') if current_user.access_level >= 2 else url_for('settings.index') ~ '#pricing' }}" class="link mt-2 inline-flex min-h-[44px] items-center text-sm">{{ 'Plan this chapter' if current_user.access_level >= 2 else 'Part of Pro. See plans' }}</a>
+                <a href="{{ url_for('time_buckets_view.manage') if current_user.access_level >= 2 else url_for('settings.index') ~ '#pricing' }}" class="link mt-2 inline-flex min-h-[44px] items-center text-sm">{{ 'Plan these years' if current_user.access_level >= 2 else 'Part of Pro. See plans' }}</a>
                 {% endif %}
             </section>
-        </div>
+            </div>
     </div>
 </div>
 </div>
@@ -351,29 +341,11 @@
                 const done = data.habit_status === 'COMPLETED';
                 document.getElementById(`habit-check-${habitId}`).setAttribute('aria-pressed', done);
                 document.getElementById(`rhythm-${habitId}`).innerText = data.rhythm.label;
-                const marks = wrapper.querySelector('.day-marks');
-                const before = marks.children.length;
-                marks.innerHTML = '<i></i>'.repeat(data.rhythm.month);
-                if (data.rhythm.month > before) marks.lastElementChild.classList.add('is-new');
                 document.getElementById(`habit-extra-${habitId}`)?.classList.toggle('hidden', done);
 
                 document.getElementById(`ai-note-container-${habitId}`).classList.toggle('hidden', !data.ai_insight);
                 document.getElementById(`ai-text-${habitId}`).innerText = data.ai_insight || '';
             }
-        }
-
-        function switchHabitTab(tab) {
-            document.getElementById('tab-daily').setAttribute('aria-pressed', tab === 'DAILY');
-            document.getElementById('tab-weekly').setAttribute('aria-pressed', tab === 'WEEKLY');
-
-            // Show/Hide rows based on their data-freq attribute
-            document.querySelectorAll('.habit-row-item').forEach(row => {
-                if (row.dataset.freq === tab) {
-                    row.style.display = 'flex';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
         }
 
         // Only says what happened. There is no total to fall short of.
@@ -391,7 +363,28 @@
             const next = open.find(card => nextCards.indexOf(card) > current) || open[0];
             nextCards.forEach(card => card.classList.toggle('hidden', card !== next));
             document.getElementById('next-done').classList.toggle('hidden', Boolean(next));
-            document.querySelectorAll('.next-skip').forEach(btn => btn.classList.toggle('hidden', open.length < 2));
+            syncOptions();
+        }
+
+        // The other suggestions and the timer stay behind "Something else" until they are wanted
+        function toggleOptions(open = document.getElementById('deep-work-start').classList.contains('hidden')) {
+            document.getElementById('deep-work-start').classList.toggle('hidden', !open);
+            document.querySelectorAll('.options-toggle').forEach(btn => btn.setAttribute('aria-expanded', open));
+            syncOptions();
+        }
+
+        function showCard(key) {
+            document.getElementById('next-done').classList.add('hidden');
+            nextCards.forEach(card => card.classList.toggle('hidden', card.dataset.key !== key));
+            toggleOptions(false);
+        }
+
+        // What is already on the card, or done, is not offered again below it
+        function syncOptions() {
+            document.querySelectorAll('.option').forEach(option => {
+                const card = nextCards.find(c => c.dataset.key === option.dataset.key);
+                option.classList.toggle('hidden', Boolean(card) && (card.dataset.done === '1' || !card.classList.contains('hidden')));
+            });
         }
 
         function updateNextCard(habitId, data) {
@@ -407,6 +400,7 @@
             if (card.classList.contains('hidden')) return;
 
             card.classList.add('hidden');
+            toggleOptions(false);
             const hasMore = nextCards.some(c => c.dataset.done !== '1');
             document.getElementById('next-done-title').innerText = data.is_tiny ? 'The small version counts.' : 'Done.';
             const vote = data.identity ? `One vote for ${data.identity}. ` : '';
@@ -821,6 +815,7 @@
             captureChoices.classList.toggle('hidden', !this.value.trim());
             const empty = !this.value.trim();
             sendBtn.classList.toggle('hidden', empty);
+            this.style.paddingRight = empty ? '' : '6rem';  // room for the button
             shortcutHint.classList.toggle('md:block', empty);
         });
 

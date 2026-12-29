@@ -63,8 +63,8 @@
         
         <header class="flex justify-between items-end mb-12 border-b border-stone-100 pb-6">
             <div>
-                <h1 class="text-3xl font-light text-stone-900 tracking-tight">Identity</h1>
-                <p class="text-sm font-medium text-stone-400 mt-2">Every action is a vote for the person you are becoming.</p>
+                <h1 class="text-3xl font-normal text-stone-900 tracking-tight sm:text-4xl">Identity</h1>
+                <p class="mt-2 text-stone-600">Who you want to become. Each habit and session you do counts as a vote for one of them.</p>
             </div>
             <div class="flex items-center gap-3">
                 {% if current_user.access_level >= 2 %}
@@ -77,7 +77,7 @@
                 {% else %}
                     <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> 
-                        Upgrade to Unlock
+                        See Pro plans
                     </a>
                 {% endif %}
             </div>
@@ -144,8 +144,8 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-brand-500"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
                     </div>
                     <h3 class="text-xl font-normal text-stone-900 tracking-tight">Who do you want to become?</h3>
-                    <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">
-                        {{ ai_empty_state | default("First, decide the type of person you want to be. Second, prove it to yourself with small wins. Name your identity here, then attach the small daily habits that will act as proof.", true) }}
+                    <p class="mx-auto mt-2 max-w-md leading-relaxed text-stone-600">
+                        {{ ai_empty_state | default("Name the kind of person, such as a reader or a runner. Then connect the habits that prove it.", true) }}
                     </p>
                     <div class="mt-6 grid grid-cols-3 gap-3 max-w-xs mx-auto">
                         <div class="bg-white border border-brand-100 rounded-xl p-3 text-center ">
@@ -166,11 +166,11 @@
                         {% if current_user.access_level >= 2 %}
                             <button onclick="document.getElementById('ai-wizard-modal').classList.remove('hidden')" class="btn btn-primary">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                                Architect your system with AI
+                                Let AI suggest a set
                             </button>
                             
                             <button onclick="document.getElementById('new-identity-modal').classList.remove('translate-x-full')" class="text-xs font-bold text-stone-400 hover:text-stone-600 transition-colors ">
-                                Or define one manually
+                                Or add one yourself
                             </button>
                         {% else %}
                             <div class="p-5 mt-2 bg-white border border-brand-100 rounded-2xl w-full max-w-sm flex flex-col items-center">
@@ -249,12 +249,8 @@
                 <div class="mt-8 border border-stone-200 rounded-xl overflow-hidden bg-stone-50/50 hover:bg-stone-50 transition-colors">
                     <button type="button" onclick="document.getElementById('identity-pedagogy-new').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to reshape yourself</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">The Identity Framework</p>
+                                <h2 class="font-bold text-stone-900">How to reshape yourself</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -328,12 +324,8 @@
                 <div class="mt-8 border border-stone-200 rounded-xl overflow-hidden bg-stone-50/50 hover:bg-stone-50 transition-colors">
                     <button type="button" onclick="document.getElementById('identity-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">How to reshape yourself</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">The Identity Framework</p>
+                                <h2 class="font-bold text-stone-900">How to reshape yourself</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>

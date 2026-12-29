@@ -1,19 +1,22 @@
-{# Deep work without planning: one tap starts it, and work done without the timer can be added too. #}
-<button type="button" onclick="startDeepWork(this)" class="btn btn-outline mt-5 w-full">Start {{ usual_minutes }} minutes</button>
-{% if queued_sessions or recent_work %}
-<ul class="mt-3" aria-label="Start with one of these">
-    {% set row = 'flex min-h-[44px] w-full items-center justify-between gap-3 border-b border-stone-200 py-2 text-left hover:text-brand-500' %}
+{# Everything that can be started instead, one tap each. Work done without the timer can be added too. #}
+{% set row = 'flex min-h-[48px] w-full items-center justify-between gap-4 border-b border-stone-200 py-2 text-left hover:text-brand-500' %}
+<ul class="mt-6 border-t border-stone-200">
+    {% if has_next %}{% for item in suggestions if item.habit %}
+    <li class="option" data-key="habit-{{ item.habit.id }}"><button type="button" onclick="showCard('habit-{{ item.habit.id }}')" class="{{ row }}"><span class="min-w-0 truncate">{{ item.habit.name }}</span><span class="shrink-0 text-sm text-stone-500">Habit</span></button></li>
+    {% endfor %}{% endif %}
     {% for session in queued_sessions[:3] %}
-    <li><button type="button" onclick="openSession({{ session.id }})" class="{{ row }}"><span class="min-w-0 truncate">{{ session.name }}</span><i data-lucide="play" class="h-4 w-4 shrink-0 text-amber-500"></i></button></li>
+    <li class="option" data-key="session-{{ session.id }}"><button type="button" onclick="openSession({{ session.id }})" class="{{ row }}"><span class="min-w-0 truncate">{{ session.name }}</span><span class="shrink-0 text-sm text-stone-500">Start {{ session.target_duration_minutes }} minutes</span></button></li>
     {% endfor %}
     {% for name in recent_work[:3 - queued_sessions[:3]|length] %}
-    <li><button type="button" data-name="{{ name }}" onclick="startDeepWork(this)" class="{{ row }}"><span class="min-w-0 truncate">{{ name }}</span><i data-lucide="play" class="h-4 w-4 shrink-0 text-amber-500"></i></button></li>
+    <li><button type="button" data-name="{{ name }}" onclick="startDeepWork(this)" class="{{ row }}"><span class="min-w-0 truncate">{{ name }}</span><span class="shrink-0 text-sm text-stone-500">Start {{ usual_minutes }} minutes</span></button></li>
     {% endfor %}
+    <li><button type="button" onclick="startDeepWork(this)" class="{{ row }}"><span>Work on anything</span><span class="shrink-0 text-sm text-stone-500">Start {{ usual_minutes }} minutes</span></button></li>
 </ul>
-{% endif %}
-<p class="mt-5 text-sm text-stone-500" id="add-minutes-label">Worked without the timer? Add minutes.</p>
-<div class="mt-2 grid grid-cols-4 gap-2" role="group" aria-labelledby="add-minutes-label">
-    {% for minutes in [15, 25, 50, 90] %}
-    <button type="button" onclick="logDeepWork(this, {{ minutes }})" class="btn btn-outline figures px-0" aria-label="Add {{ minutes }} minutes">{{ minutes }}</button>
-    {% endfor %}
+<div class="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <p class="text-sm text-stone-600" id="add-minutes-label">Already worked without the timer? Add the minutes.</p>
+    <div class="flex gap-2" role="group" aria-labelledby="add-minutes-label">
+        {% for minutes in [15, 25, 50, 90] %}
+        <button type="button" onclick="logDeepWork(this, {{ minutes }})" class="btn btn-outline figures min-w-[3.25rem] px-0" aria-label="Add {{ minutes }} minutes">{{ minutes }}</button>
+        {% endfor %}
+    </div>
 </div>

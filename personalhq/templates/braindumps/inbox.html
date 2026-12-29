@@ -106,23 +106,14 @@
             
             <header class="flex justify-between items-end mb-10 border-b border-stone-100 pb-6">
                 <div>
-                    <h1 class="text-3xl font-light text-stone-900 tracking-tight flex items-center gap-3">
+                    <h1 class="text-3xl font-normal text-stone-900 tracking-tight sm:text-4xl flex items-center gap-3">
                         Inbox
                         {% if dump_count > 0 %}
                             <span class="bg-brand-100 text-brand-700 text-sm py-1 px-3 rounded-lg font-bold">{{ dump_count }}</span>
                         {% endif %}
                     </h1>
-                    
-                    {% if ai_inbox_overload %}
-                        <p class="text-sm font-bold text-amber-600 mt-2 flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                            {{ ai_inbox_overload }}
-                        </p>
-                    {% else %}
-                        <p class="text-sm font-medium text-stone-500 mt-2">
-                            {{ ai_inbox_subtitle | default('Newest first. Take what you want, leave the rest.', true) }}
-                        </p>
-                    {% endif %}
+                    <p class="mt-2 text-stone-600">Thoughts you wrote down. Turn one into something, or leave it here.</p>
+                    {% if ai_inbox_overload or ai_inbox_subtitle and current_user.access_level >= 2 %}<p class="mt-1 text-sm text-stone-500">{{ ai_inbox_overload or ai_inbox_subtitle }}</p>{% endif %}
                 </div>
             </header>
 
@@ -236,7 +227,7 @@
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
                     <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Thought</h2>
-                    <p class="text-xs font-bold text-stone-400 mt-1">Inbox Catcher</p>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Inbox</p>
                 </div>
                 <button onclick="document.getElementById('edit-dump-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-dump-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -248,7 +239,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
                     <div>
-                        <label for="edit-dump-content" class="block text-xs font-bold text-stone-900 mb-2">Thought Content</label>
+                        <label for="edit-dump-content" class="block text-xs font-bold text-stone-900 mb-2">Thought</label>
                         <textarea name="content" id="edit-dump-content" required class="field h-64 resize-none"></textarea>
                     </div>
 
@@ -262,12 +253,8 @@
                 <div class="mt-8 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('edit-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-stone-200 text-stone-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-10.05l5.67-5.67"></path></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">Honoring your ideas</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">A judgment-free zone</p>
+                                <h2 class="font-bold text-stone-900">Not sure it is worth keeping?</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -292,8 +279,8 @@
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
-                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Process Thought</h2>
-                    <p class="text-xs font-bold text-stone-400 mt-1">Choose what to convert this into</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Turn it into something</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Pick what this thought becomes</p>
                 </div>
                 <button onclick="document.getElementById('convert-modal').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -358,7 +345,7 @@
 
                         <div>
                             <label class="block text-xs font-bold text-stone-900 mb-2 flex items-center gap-2">
-                                Assign to Identity
+                                Identity
                                 {% if current_user.access_level < 2 %}
                                     <span class="px-1.5 py-0.5 rounded text-xs font-black bg-brand-50 text-brand-500 border border-brand-100">Pro</span>
                                 {% else %}
@@ -415,7 +402,7 @@
 
                     <div class="pt-4">
                         <button type="submit" class="btn btn-primary w-full">
-                            Process Item
+                            Save
                         </button>
                     </div>
                 </form>
@@ -423,12 +410,8 @@
                 <div class="mt-4 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('inbox-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-brand-100 text-brand-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                            </div>
                             <div>
-                                <h2 class="text-xs font-bold text-stone-900 ">From Chaos to Clarity</h2>
-                                <p class="text-xs font-medium text-stone-500 mt-0.5">Finding your next step</p>
+                                <h2 class="font-bold text-stone-900">How to choose</h2>
                             </div>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
