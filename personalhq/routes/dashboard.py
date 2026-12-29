@@ -4,14 +4,16 @@ from datetime import timedelta
 from flask import Blueprint, render_template, redirect, request, url_for, current_app, flash
 from flask_login import login_required, current_user
 from personalhq.models.habits import Habit
-from personalhq.models.focussessions import FocusSession, SessionStatus
+from personalhq.models.focussessions import SessionStatus
 from personalhq.models.timebuckets import TimeBucket
 from personalhq.models.experiences import Experience
 from personalhq.models.bucket_experience import BucketExperience
 from personalhq.services.time_service import get_local_now, get_logical_today
 from personalhq.services.habit_service import current_count, get_habit_status, load_logs, load_rhythms
+from personalhq.services import focus_service
+from personalhq.services.invite_service import pick_invite
 from personalhq.services.today_service import (
-    find_paused, get_day_size, load_usual_minutes, set_day_size, suggest, unfinished_sessions_query
+    find_paused, get_day_size, load_usual_minutes, open_sessions, set_day_size, suggest, unfinished_sessions_query
 )
 from personalhq.models.dailynotes import DailyNote
 from personalhq.extensions import db
@@ -41,11 +43,8 @@ def index():
 
     day_size = get_day_size(current_user, today)
 
-    queued_sessions = FocusSession.query.filter(
-        FocusSession.user_id == current_user.id,
-        FocusSession.target_date == today,
-        FocusSession.status != SessionStatus.FINISHED
-    ).order_by(FocusSession.queue_order).all()
+    focus_service.settle_forgotten(current_user.id, today)
+    queued_sessions = open_sessions(current_user.id, today)
 
     # ── WHAT TO DO NEXT ──
     suggestions = suggest(
@@ -63,6 +62,16 @@ def index():
         running = [s for s in queued_sessions if s.status != SessionStatus.NOT_STARTED]
         set_aside = len(queued_sessions) - len(running)
         queued_sessions = running
+
+    # ── DEEP WORK WITHOUT PLANNING ──
+    open_names = {s.name for s in queued_sessions}
+    recent_work = [name for name in focus_service.recent_names(current_user.id) if name not in open_names]
+
+    # ── ONE QUESTION FROM A QUIET FEATURE ──
+    # It waits while something more important is on screen
+    invite = None
+    if day_size != "rest" and not session_running and not current_user.away_since:
+        invite = pick_invite(current_user, today)
 
     # ── COMING BACK ──
     welcome_back = None
@@ -188,6 +197,10 @@ def index():
         habit_days=logs,
         set_aside=set_aside,
         session_running=session_running,
+        usual_minutes=focus_service.usual_minutes(current_user.id),
+        recent_work=recent_work,
+        default_session_name=focus_service.DEFAULT_NAME,
+        invite=invite,
         done_today=done_today,
         yesterday=yesterday,
         can_add_yesterday=paused,

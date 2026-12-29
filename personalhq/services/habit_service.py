@@ -11,11 +11,13 @@ from datetime import timedelta
 from sqlalchemy import func, or_
 
 from personalhq.extensions import db
-from personalhq.models.habits import HabitFrequency
+from personalhq.models.habits import Habit, HabitFrequency
 from personalhq.models.habit_logs import HabitLog
 from personalhq.services.time_service import get_logical_today
 
 RHYTHM_DAYS = 28
+FREE_HABITS = 3
+DEFAULT_ICON = "target"
 
 
 @dataclass
@@ -40,6 +42,22 @@ class Rhythm:
 
 def _days(count: int) -> str:
     return f"{count} day{'s' if count != 1 else ''}"
+
+
+def can_add_habit(user) -> bool:
+    """The free plan has room for a few habits."""
+    return user.access_level >= 2 or Habit.query.filter_by(user_id=user.id, is_active=True).count() < FREE_HABITS
+
+
+def add_habit(user, name: str, **fields) -> Habit:
+    """Adds a habit. A name is all it takes."""
+    habit = Habit(**{
+        "user_id": user.id, "name": name, "icon": DEFAULT_ICON,
+        "frequency": HabitFrequency.DAILY, "target_count": 1, **fields
+    })
+    db.session.add(habit)
+    db.session.commit()
+    return habit
 
 
 def log_count(log) -> int:

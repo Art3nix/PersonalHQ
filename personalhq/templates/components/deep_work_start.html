@@ -1,0 +1,19 @@
+{# Deep work without planning: one tap starts it, and work done without the timer can be added too. #}
+<div id="deep-work-start" class="bg-white border border-stone-100 rounded-[2rem] p-6 shadow-sm">
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" onclick="startDeepWork(this)" class="px-6 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-700 transition-colors">Start {{ usual_minutes }} minutes</button>
+        {% set chip = 'max-w-full truncate px-4 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors' %}
+        {% for session in queued_sessions[:3] %}
+        <button type="button" onclick="openSession({{ session.id }})" class="{{ chip }}">{{ session.name }}</button>
+        {% endfor %}
+        {% for name in recent_work[:3 - queued_sessions[:3]|length] %}
+        <button type="button" data-name="{{ name }}" onclick="startDeepWork(this)" class="{{ chip }}">{{ name }}</button>
+        {% endfor %}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm font-medium text-stone-500">
+        <span class="mr-2">Worked without the timer? Add</span>
+        {% for minutes in [15, 25, 50, 90] %}
+        <button type="button" onclick="logDeepWork(this, {{ minutes }})" class="px-3 py-2 rounded-lg font-bold text-indigo-600 hover:bg-indigo-50 transition-colors">{{ minutes }} min</button>
+        {% endfor %}
+    </div>
+</div>

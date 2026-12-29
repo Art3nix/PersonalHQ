@@ -36,6 +36,8 @@ class User(UserMixin, db.Model):
     away_since: Mapped[date | None]
     # Local hour for the optional email nudge. None means off.
     nudge_hour: Mapped[int | None]
+    # The day the daily question was answered or put away
+    invite_closed_on: Mapped[date | None]
     nudges_unanswered: Mapped[int] = mapped_column(default=0, server_default="0")
 
     subscriptions = relationship("Subscription",

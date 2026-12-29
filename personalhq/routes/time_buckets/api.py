@@ -10,6 +10,7 @@ from personalhq.models.coretheme import CoreTheme
 from personalhq.models.emotionalvalue import EmotionalValue
 from personalhq.models.timebuckets import TimeBucket
 from personalhq.models.bucket_experience import BucketExperience
+from personalhq.services.capture_service import add_experience
 
 time_buckets_api_bp = Blueprint('time_buckets_api', __name__, url_prefix='/actions/life')
 
@@ -17,34 +18,18 @@ time_buckets_api_bp = Blueprint('time_buckets_api', __name__, url_prefix='/actio
 @login_required
 @requires_access_level(2)
 def create_experience():
-    """Creates a new Experience and links it to a Time Bucket."""
-    name = request.form.get('name')
-    bucket_id = request.form.get('bucket_id')
-    details = request.form.get('details')
-    theme_id = request.form.get('theme_id', type=int)
-    emotion_id = request.form.get('emotional_value_id', type=int)
+    """Creates a new Experience. Without a time bucket it goes to the current one."""
+    name = request.form.get('name', '').strip()
+    bucket_id = request.form.get('bucket_id', type=int)
+    details = request.form.get('details', '').strip()
+    bucket = db.session.get(TimeBucket, bucket_id) if bucket_id else None
 
-    if not name or not bucket_id:
-        return redirect(url_for('time_buckets_view.manage'))
-
-    # 1. Create the base Experience using the foreign keys
-    new_exp = Experience(
-        name=name.strip(),
-        details=details.strip() if details else None,
-        theme_id=theme_id,
-        emotional_value_id=emotion_id
-    )
-    db.session.add(new_exp)
-    db.session.flush()
-
-    # 2. Link it to the selected Time Bucket
-    link = BucketExperience(
-        bucket_id=int(bucket_id),
-        experience_id=new_exp.id
-    )
-    db.session.add(link)
-    db.session.commit()
-
+    if name and (bucket is None or bucket.user_id == current_user.id):
+        add_experience(
+            current_user, name, bucket, details=details or None,
+            theme_id=request.form.get('theme_id', type=int),
+            emotional_value_id=request.form.get('emotional_value_id', type=int)
+        )
     return redirect(url_for('time_buckets_view.manage'))
 
 @time_buckets_api_bp.route('/experiences/<int:exp_id>/toggle', methods=['POST'])
@@ -54,7 +39,7 @@ def toggle_experience(exp_id):
     """Toggles the completion status of an experience."""
     exp = db.session.get(Experience, exp_id)
 
-    if not exp:
+    if not exp or not any(link.bucket.user_id == current_user.id for link in exp.buckets):
         return jsonify({"status": "error"}), 404
 
     # Flip the boolean

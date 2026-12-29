@@ -5,7 +5,7 @@ import pytest
 from personalhq.services.ai_service import build_database_snapshot
 from personalhq.services.time_service import get_logical_today
 
-PAGES = ["/dashboard/", "/habits/", "/habits/calendar", "/inbox/", "/focus-planner/", "/journals/", "/settings/", "/identity/"]
+PAGES = ["/dashboard/", "/habits/", "/habits/calendar", "/inbox/", "/focus-planner/", "/journals/", "/settings/", "/identity/", "/life/"]
 
 
 @pytest.mark.parametrize("path", PAGES)

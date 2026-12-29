@@ -69,6 +69,8 @@ def create_app(config_name=None):
     app.register_blueprint(landing_bp)
     from personalhq.routes.dashboard import dashboard_bp
     app.register_blueprint(dashboard_bp)
+    from personalhq.routes.capture import capture_bp
+    app.register_blueprint(capture_bp)
     from personalhq.routes.auth import auth_bp
     app.register_blueprint(auth_bp)
     from personalhq.routes.billing import billing_bp

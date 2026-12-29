@@ -175,6 +175,7 @@
     </style>
 {% endblock %}
 {% block app_content %}
+    {% from "components/one_line.html" import one_line %}
     <div class="flex-1 flex overflow-hidden" id="habit-content-wrapper">
         <main class="w-[70%] overflow-y-auto custom-scrollbar p-12">
             
@@ -198,6 +199,10 @@
                     </button>
                 {% endif %}
             </header>
+
+            {% if current_user.access_level >= 2 or habits|length < 3 %}
+            {{ one_line('habit', 'New habit', 'A small thing you want to do most days', 'Add habit') }}
+            {% endif %}
 
             <section class="mb-12">
                 <div class="flex items-end gap-4 mb-6">
@@ -743,6 +748,9 @@
                     </div>
                 </div>
                 
+                <details class="border border-stone-200 rounded-2xl">
+                    <summary class="px-4 py-3 text-sm font-bold text-stone-600 cursor-pointer hover:text-stone-900">More options</summary>
+                    <div class="px-4 pb-4 pt-2 space-y-6">
                 <div>
                     <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Frequency</label>
                     <div class="grid grid-cols-2 gap-3">
@@ -832,6 +840,9 @@
                             <label class="block text-xs font-bold text-stone-600 uppercase tracking-wider mb-1.5">④ Reward — How you celebrate</label>
                             <input type="text" name="reward" placeholder="Then I make my favourite coffee..." class="w-full bg-white border border-stone-200 rounded-xl py-2.5 px-4 text-sm focus:border-indigo-500 transition-all outline-none font-medium">
                         </div>
+                    </div>
+                </details>
+
                     </div>
                 </details>
 

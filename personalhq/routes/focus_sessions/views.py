@@ -7,6 +7,7 @@ from flask_login import login_required, current_user
 from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.identities import Identity
 from personalhq.models.dailynotes import DailyNote
+from personalhq.services.focus_service import usual_minutes
 from personalhq.services.time_service import get_logical_today
 from personalhq.services.today_service import unfinished_sessions_query
 
@@ -133,6 +134,7 @@ def planner():
         upcoming_grouped=upcoming_grouped,
         past_grouped=past_grouped,
         stats=stats,
+        usual_minutes=usual_minutes(current_user.id),
         identities=identities,
         SessionStatus=SessionStatus,
         unfinished_count=unfinished_count,
