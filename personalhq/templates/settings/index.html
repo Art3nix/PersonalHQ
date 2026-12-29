@@ -115,6 +115,26 @@
             </form>
         </section>
 
+        <!-- Nudge Section -->
+        <section id="nudge" class="bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/30 mb-8">
+            <h2 class="text-sm font-bold text-stone-900 uppercase tracking-widest mb-2">A nudge by email</h2>
+            <p class="text-sm font-medium text-stone-500 mb-6">One small thing you could do, on days you have not opened Kairos yet. After three without a visit it goes quiet until you are back.</p>
+            <form method="POST" class="flex flex-wrap items-end gap-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="action" value="update_nudge">
+                <div class="flex-1 min-w-[12rem]">
+                    <label for="nudge_hour" class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">When</label>
+                    <select id="nudge_hour" name="nudge_hour" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 outline-none font-medium">
+                        <option value="">Never</option>
+                        {% for hour in range(24) %}
+                        <option value="{{ hour }}" {% if current_user.nudge_hour == hour %}selected{% endif %}>{{ '%02d:00'|format(hour) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200">Save</button>
+            </form>
+        </section>
+
         <!-- Password Section -->
         <section class="bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/30 mb-8">
             <h2 class="text-sm font-bold text-stone-900 uppercase tracking-widest mb-6 flex items-center gap-2">

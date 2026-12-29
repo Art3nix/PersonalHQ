@@ -1,11 +1,11 @@
 """Module handling the business logic for Deep Work focus sessions."""
 
-from datetime import timedelta
 from sqlalchemy import func
 from personalhq.extensions import db
 from personalhq.models.focussessions import FocusSession, SessionStatus
 from personalhq.models.users import User
 from personalhq.services.time_service import get_utc_now, get_logical_today
+from personalhq.services.today_service import unfinished_sessions_query
 
 def start_session(user_id: int, name: str, duration_minutes: int = 60, identity_id: int = None) -> FocusSession:
     """Creates a new session and starts the timer."""
@@ -135,17 +135,11 @@ def get_session_time_data(session_id: int) -> dict:
     }
 
 def carry_over_sessions(user_id: int) -> int:
-    """Moves all NOT_STARTED sessions from yesterday to today's queue."""
+    """Moves planned sessions that never started, from any of the last two weeks, to today."""
     today = get_logical_today(db.session.get(User, user_id))
-    yesterday = today - timedelta(days=1)
+    unfinished = unfinished_sessions_query(user_id, today).all()
 
-    missed_sessions = FocusSession.query.filter_by(
-        user_id=user_id,
-        target_date=yesterday,
-        status=SessionStatus.NOT_STARTED
-    ).order_by(FocusSession.queue_order).all()
-
-    if not missed_sessions:
+    if not unfinished:
         return 0
 
     # Find next queue_order for today
@@ -153,9 +147,9 @@ def carry_over_sessions(user_id: int) -> int:
         user_id=user_id, target_date=today
     ).scalar() or 0
 
-    for i, session in enumerate(missed_sessions):
+    for i, session in enumerate(unfinished):
         session.target_date = today
         session.queue_order = max_order + i + 1
 
     db.session.commit()
-    return len(missed_sessions)
+    return len(unfinished)

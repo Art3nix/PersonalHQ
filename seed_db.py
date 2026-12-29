@@ -70,7 +70,6 @@ def run_seed():
                 identity="Athlete Identity",
                 icon="🏃‍♂️",
                 frequency=HabitFrequency.DAILY,
-                streak=12,
                 category="Health",
                 last_completed=yesterday # Ready to be checked today
             ),
@@ -80,7 +79,6 @@ def run_seed():
                 identity="Planner Identity",
                 icon="📓",
                 frequency=HabitFrequency.DAILY,
-                streak=45,
                 category="Mindset",
                 last_completed=now # Already checked today to test the UI state
             ),
@@ -90,7 +88,6 @@ def run_seed():
                 identity="Wealth Builder",
                 icon="💰",
                 frequency=HabitFrequency.WEEKLY,
-                streak=4,
                 category="Finance",
                 last_completed=now - timedelta(days=3) # Completed a few days ago
             )

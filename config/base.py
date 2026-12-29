@@ -26,6 +26,9 @@ class Config: # pylint: disable=R0903; # flask config class used to only store d
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER")
 
+    # Public address, for links in emails sent outside a request
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "").rstrip("/")
+
     # General settings
     SESSION_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_HTTPONLY = True

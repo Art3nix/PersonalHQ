@@ -10,6 +10,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from personalhq.services.time_service import get_local_now, get_logical_today
 from personalhq.extensions import db, bcrypt, login_manager, migrate, csrf, mail, limiter
 from personalhq import models
+from personalhq.services.today_service import note_visit
 
 from config.development import DevelopmentConfig
 from config.production import ProductionConfig
@@ -148,6 +149,9 @@ def create_app(config_name=None):
 
                 # Update the session with the new timestamp
                 session['last_activity_log'] = now
+
+            if note_visit(current_user):
+                db.session.commit()
 
     @app.after_request
     def add_header(response):

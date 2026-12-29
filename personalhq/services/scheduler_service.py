@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 from personalhq.extensions import db
 from personalhq.models.users import User
 from personalhq.services.ai_service import generate_daily_context, sys_logger
+from personalhq.services.nudge_service import send_nudge_if_due
+from personalhq.services.time_service import get_logical_today
 from personalhq.services.user_service import recalculate_user_reset_hour, cleanup_old_user_activity
 
 def run_hourly_dispatcher():
@@ -36,13 +38,20 @@ def run_hourly_dispatcher():
             # Log the math so you can prove the timezone offsets are correct
             sys_logger.info(f"[SCHEDULER_CHECK] User: {user.email} | Local Time: {user_local_now.strftime('%H:%M')} | Target Reset: {user.day_reset_hour}:00")
             
+            try:
+                if send_nudge_if_due(user, user_local_now):
+                    sys_logger.info(f"[NUDGE_SENT] User {user.id}")
+            except Exception as e:
+                db.session.rollback()
+                sys_logger.error(f"[NUDGE_ERROR] User {user.id}: {e}")
+
             if user_local_now.hour == user.day_reset_hour:
                 sys_logger.info(f"[SCHEDULER_TRIGGER] Initiating end-of-day sequence for {user.email}...")
                 
                 try:
                     # 1. Trigger the AI Coach generation
                     sys_logger.info(f"[{user.email}] Generating daily AI context...")
-                    generate_daily_context(user, user_local_now.date())
+                    generate_daily_context(user, get_logical_today(user))
                     
                     # 3. Recalculate Reset Hour based on sleep activity
                     sys_logger.info(f"[{user.email}] Recalculating dynamic reset hour...")

@@ -2,7 +2,8 @@
 
 import random
 from personalhq.models.users import User
-from personalhq.models.journals import JournalFrequency
+from personalhq.models.journals import Journal, JournalFrequency
+from personalhq.models.journalentries import JournalEntry
 from personalhq.services.time_service import get_logical_today
 from personalhq.extensions import db
 
@@ -43,3 +44,22 @@ def get_active_prompt(user_id: int, journal):
 
     # Return the specific JournalPrompt model
     return journal.prompts[index]
+
+def save_quick_entry(user_id: int, content: str) -> JournalEntry:
+    """Saves a line without asking where it goes.
+
+    It lands in the journal that was written in last. The first one ever creates a journal.
+    """
+    journal = Journal.query.filter_by(user_id=user_id).outerjoin(JournalEntry).order_by(
+        JournalEntry.created_at.desc().nullslast(), Journal.id
+    ).first()
+    if not journal:
+        journal = Journal(user_id=user_id, name="Journal", icon="book-open", color="indigo",
+                          frequency=JournalFrequency.ON_DEMAND)
+        db.session.add(journal)
+        db.session.flush()
+
+    entry = JournalEntry(journal_id=journal.id, content=content.strip())
+    db.session.add(entry)
+    db.session.commit()
+    return entry

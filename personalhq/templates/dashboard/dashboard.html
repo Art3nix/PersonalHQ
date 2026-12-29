@@ -93,10 +93,10 @@
             .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child {
                 display: contents !important;
             }
-            [id^="streak-container-"] {
+            [id^="rhythm-container-"] {
                 grid-column: 2 / 3 !important; grid-row: 1 / 2 !important; align-self: center !important; justify-self: end !important;
             }
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="streak-container-"]) {
+            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="rhythm-container-"]) {
                 grid-column: 1 / 3 !important; grid-row: 2 / 3 !important; width: 100% !important; justify-content: flex-end !important; 
             }
         }
@@ -105,6 +105,9 @@
            Mobile Specific Overrides (max-width: 767px)
            ---------------------------------------------------- */
         @media (max-width: 767px) {
+            /* A phone already shows the time */
+            aside.w-\[30\%\] > section.mb-12 { display: none !important; }
+
             /* 1. Reduce main side-padding to reclaim screen space */
             #dashboard-content-row {
                 padding: 0.75rem !important; /* Extremely tight 12px margins for phones */
@@ -155,7 +158,7 @@
                 justify-content: center !important;
             }
             /* Center the plus/minus habit action buttons on phones */
-            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="streak-container-"]) {
+            .habit-row-item > div > .flex.items-center.justify-between.w-full > .flex.items-center.gap-4:last-child > div:not([id^="rhythm-container-"]) {
                 justify-content: center !important;
             }
         }
@@ -199,10 +202,16 @@
             <div class="flex-1"></div>
             
             <div class="w-full max-w-2xl relative">
-                <input type="text" id="thought-catcher" placeholder="Write down any thought..." 
-                       class="w-full bg-white border border-stone-200 rounded-2xl py-3.5 pl-6 pr-14 text-base focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50/50 transition-all outline-none font-medium text-stone-700 shadow-sm placeholder:text-stone-400">
+                {% if current_user.access_level >= 2 %}
+                <div class="absolute left-2 top-1/2 -translate-y-1/2 flex gap-0.5 bg-stone-100 rounded-xl p-1" role="group" aria-label="Where this goes">
+                    <button type="button" class="capture-target px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm" data-target="inbox" aria-pressed="true" onclick="setCaptureTarget('inbox')">Inbox</button>
+                    <button type="button" class="capture-target px-2.5 py-1.5 rounded-lg text-xs font-bold text-stone-500" data-target="journal" aria-pressed="false" onclick="setCaptureTarget('journal')">Journal</button>
+                </div>
+                {% endif %}
+                <input type="text" id="thought-catcher" placeholder="Any thought..." aria-label="Write something down"
+                       class="w-full bg-white border border-stone-200 rounded-2xl py-3.5 {% if current_user.access_level >= 2 %}pl-40{% else %}pl-6{% endif %} pr-14 text-base focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50/50 transition-all outline-none font-medium text-stone-700 shadow-sm placeholder:text-stone-400">
                 
-                <div id="shortcut-hint" class="absolute right-5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 opacity-70 transition-opacity pointer-events-none">
+                <div id="shortcut-hint" class="absolute right-5 top-1/2 -translate-y-1/2 hidden md:flex items-center gap-1.5 opacity-70 transition-opacity pointer-events-none">
                     <span class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Press</span>
                     <span class="border border-stone-200 rounded-md px-2 py-0.5 bg-stone-50 text-[10px] font-bold text-stone-500">/</span>
                 </div>
@@ -218,32 +227,96 @@
         <div id="dashboard-content-row" class="flex-1 flex overflow-y-auto custom-scrollbar min-h-0">
             <main class="w-[70%] p-12 pt-4 pb-24">
                 <div class="mb-14">
-                    <h2 class="text-3xl font-bold text-stone-400">{{ greeting }}, <span class="text-stone-900">{{ current_user.first_name }}.</span></h2>
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <h2 class="text-3xl font-bold text-stone-400">{{ greeting }}, <span class="text-stone-900">{{ current_user.first_name }}.</span></h2>
+
+                        {% if habits %}
+                        <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="flex items-center gap-1 bg-stone-100 rounded-xl p-1" aria-label="How much today can hold">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% for size, label, hint in [
+                                ('full', 'Full day', 'Everything is on the table'),
+                                ('light', 'Light day', 'Small versions only, deep work set aside'),
+                                ('rest', 'Rest day', 'Nothing is asked of you')
+                            ] %}
+                            <button name="size" value="{{ size }}" title="{{ hint }}" aria-pressed="{{ 'true' if day_size == size else 'false' }}"
+                                class="px-3 py-2 rounded-lg text-xs font-bold transition-colors {% if day_size == size %}bg-white text-stone-900 shadow-sm{% else %}text-stone-500 hover:text-stone-900{% endif %}">{{ label }}</button>
+                            {% endfor %}
+                        </form>
+                        {% endif %}
+                    </div>
 
                     {% if ai_daily_briefing %}
-                    <div class="mt-3 flex items-start gap-2.5 max-w-2xl">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 mt-0.5 shrink-0"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
-                        <p class="text-sm font-medium text-stone-500 leading-relaxed">{{ ai_daily_briefing }}</p>
-                    </div>
+                    <p class="mt-3 text-sm font-medium text-stone-500 leading-relaxed max-w-2xl">{{ ai_daily_briefing }}</p>
                     {% endif %}
 
-                    {% if daily_total > 0 %}
-                    <div class="mt-4 flex items-center gap-4">
-                        <div class="flex-1 h-1.5 bg-stone-100 rounded-full overflow-hidden">
-                            <div id="daily-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-700" style="width: {{ ((daily_completed / daily_total) * 100)|round|int }}%"></div>
+                    {% if welcome_back %}
+                    <div id="welcome-back" class="mt-8 bg-amber-50 border border-amber-100 rounded-[2rem] p-8">
+                        <h3 class="text-xl font-extrabold text-stone-900 tracking-tight">Good to see you again.</h3>
+                        <p class="mt-2 text-sm font-medium text-stone-600 leading-relaxed max-w-xl">
+                            {% if welcome_back.days_total %}You have shown up {{ welcome_back.days_total }} time{{ 's' if welcome_back.days_total != 1 }} so far, and all of them still count.{% endif %}
+                            There is nothing to catch up on.
+                            {% if welcome_back.unfinished %}The {{ 'session' if welcome_back.unfinished == 1 else welcome_back.unfinished ~ ' sessions' }} you had planned {{ 'is' if welcome_back.unfinished == 1 else 'are' }} in <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">Deep Work</a> if you still want {{ 'it' if welcome_back.unfinished == 1 else 'them' }}.{% endif %}
+                        </p>
+                        <form method="POST" action="{{ url_for('dashboard.change_day_size') }}" class="mt-6 flex flex-wrap gap-3">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button name="size" value="light" class="px-5 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-700 transition-colors">Start small today</button>
+                            <button name="size" value="full" class="px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors">Carry on as usual</button>
+                        </form>
+                    </div>
+                    {% elif day_size == 'rest' %}
+                    <div class="mt-8 bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/40">
+                        <h3 class="text-xl font-extrabold text-stone-900 tracking-tight">Nothing is asked of you today.</h3>
+                        <p class="mt-2 text-sm font-medium text-stone-500">Everything is still here if you feel like it. Tomorrow starts as a normal day.</p>
+                    </div>
+                    {% elif (habits or suggestions) and not session_running %}
+                    <div id="next-up" class="mt-8 bg-white border border-stone-100 rounded-[2rem] p-8 shadow-xl shadow-stone-200/40">
+                        {% for item in suggestions %}
+                        <div class="next-card {% if not loop.first %}hidden{% endif %}" {% if item.habit %}data-habit-id="{{ item.habit.id }}"{% endif %}>
+                            <p class="text-xs font-bold text-stone-500">{{ item.reason }}</p>
+                            <h3 class="mt-2 text-3xl font-extrabold text-stone-900 tracking-tight">{{ item.title }}</h3>
+                            {% if item.habit and item.habit.trigger %}
+                            <p class="mt-2 text-sm font-medium text-stone-500">Your cue: {{ item.habit.trigger }}</p>
+                            {% endif %}
+                            {% if item.habit and item.habit.tiny_version %}
+                            <p class="mt-2 text-sm font-medium text-stone-500">Small version: {{ item.habit.tiny_version }}</p>
+                            {% endif %}
+                            <div class="mt-6 flex flex-wrap items-center gap-3">
+                                {% set main_button = 'px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-200' %}
+                                {% set other_button = 'px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors' %}
+                                {% if item.habit %}
+                                    {% set small_label = 'Did the small version' if item.habit.tiny_version else 'Did a little' %}
+                                    {% if day_size == 'light' %}
+                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="{{ main_button }}">{{ small_label }}</button>
+                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="{{ other_button }}">Did all of it</button>
+                                    {% else %}
+                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'toggle')" class="{{ main_button }}">Done</button>
+                                    <button onclick="interactWithHabit({{ item.habit.id }}, 'tiny')" class="{{ other_button }}">{{ small_label }}</button>
+                                    {% endif %}
+                                {% else %}
+                                    <button onclick="openSession({{ item.session.id }})" class="{{ main_button }}">Start {{ item.session.target_duration_minutes }} minutes</button>
+                                {% endif %}
+                                {% if suggestions|length > 1 %}
+                                <button onclick="showNextCard()" class="next-skip px-3 py-3 text-sm font-bold text-stone-500 hover:text-stone-900 transition-colors">Something else</button>
+                                {% endif %}
+                            </div>
                         </div>
-                        <span id="daily-progress-text" class="text-xs font-bold text-stone-500 shrink-0">{{ daily_completed }}/{{ daily_total }} habits today</span>
+                        {% endfor %}
+                        <div id="next-done" class="{% if suggestions %}hidden{% endif %}" aria-live="polite">
+                            <h3 id="next-done-title" class="text-2xl font-extrabold text-stone-900 tracking-tight">That is enough for today.</h3>
+                            <p id="next-done-text" class="mt-2 text-sm font-medium text-stone-500">Close the app with a clear conscience.</p>
+                            <button id="next-more" onclick="showNextCard()" class="hidden mt-6 px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors">One more, if you feel like it</button>
+                        </div>
                     </div>
                     {% endif %}
                 </div>
 
-                <section class="mb-20">
+                {% if queued_sessions %}
+                <section class="mb-20 {% if not session_running %}hidden{% endif %}" id="deep-work-section">
                     <div class="flex justify-between items-end mb-6 px-1 relative">
                         <h3 class="text-sm font-bold text-stone-900 flex items-center">
                             Deep Work
                         </h3>
                         
-                        {% if queued_sessions %}
                         <div class="relative">
                             <button id="change-task-btn" onclick="toggleTaskDropdown()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 uppercase tracking-widest transition-all flex items-center gap-1">
                                 Change Task
@@ -254,10 +327,8 @@
                                 <div class="p-2 space-y-1" id="task-dropdown-list"></div>
                             </div>
                         </div>
-                        {% endif %}
                     </div>
                     
-                    {% if queued_sessions %}
                     <div id="deep-work-card" class="bg-white border border-stone-100 rounded-[2.5rem] p-10 shadow-2xl shadow-stone-200/40 transition-all duration-500 relative transform origin-top">
                         
                         <button id="theater-toggle-btn" onclick="toggleTheaterMode()" class="absolute top-8 right-8 text-stone-300 hover:text-indigo-500 transition-colors hidden z-20" title="Toggle Focus Backdrop">
@@ -295,32 +366,19 @@
                             </div>
                         </div>
                     </div>
-                    {% else %}
-                    <div class="bg-stone-50/50 border-2 border-dashed border-stone-100 rounded-[2.5rem] p-10 flex items-center justify-between text-center transition-all duration-300 group hover:border-indigo-100 hover:bg-indigo-50/20">
-                        <div class="flex items-center gap-5">
-                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-stone-300 shadow-sm border border-stone-100 group-hover:text-indigo-400 group-hover:border-indigo-100 transition-colors shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            </div>
-                            <div class="text-left">
-                                <h4 class="text-sm font-extrabold text-stone-900">No deep work today</h4>
-                                <p class="text-xs font-medium text-stone-400 mt-0.5">{{ ai_focus_empty_state | default('Plan a 90-min session to do your most important work.', true) }}</p>
-                            </div>
-                        </div>
-                        <a href="{{ url_for('focus_view.planner') }}" class="shrink-0 px-5 py-2.5 bg-white border border-stone-200 text-stone-600 rounded-xl font-bold text-xs hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-sm">
-                            Plan Session →
-                        </a>
-                    </div>
-                    {% endif %}
                 </section>
 
+                {% endif %}
+
                 <section class="pb-24">
-                    <div class="flex justify-between items-center mb-10 px-1">
-                        <div class="flex justify-between items-end mb-6 px-1">
+                    <div class="flex justify-between items-center mb-6 px-1">
+                        <div>
                             <h3 class="text-sm font-bold text-stone-900 flex items-center gap-3">
-                                <span>Daily Habits</span>
-                                <span class="text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100 uppercase tracking-widest">
+                                <span>Habits</span>
+                                <span class="hidden md:inline text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100 uppercase tracking-widest">
                                     {{ today.strftime('%A, %b %d') }}
                                 </span>
+                                <span id="done-today" class="text-xs font-bold text-emerald-700">{% if done_today %}{{ done_today }} done today{% endif %}</span>
                             </h3>
                         </div>
                         
@@ -335,13 +393,11 @@
                         {% set status = habit_statuses[habit.id] %}
                         {% set theme = habit.identity.color if habit.identity and habit.identity.color else 'indigo' %}
 
-                        <div class="habit-row-item flex flex-col gap-2" data-freq="{{ habit.frequency.value }}" data-theme="{{ theme }}" data-target="{{ habit.target_count }}" data-status="{{ status }}" style="{% if habit.frequency.value != 'DAILY' %}display: none;{% endif %}">
+                        <div class="habit-row-item flex flex-col gap-2" data-freq="{{ habit.frequency.value }}" data-theme="{{ theme }}" data-target="{{ habit.target_count }}" data-status="{{ status }}" data-today="{{ 1 if today in habit_days[habit.id] else 0 }}" style="{% if habit.frequency.value != 'DAILY' %}display: none;{% endif %}">
                             
                             <div id="habit-card-{{ habit.id }}" class="flex flex-col p-4 border rounded-2xl transition-all group 
                                 {% if status == 'COMPLETED' %}bg-{{ theme }}-50/50 border-{{ theme }}-100
-                                {% elif status == 'EXPIRING' %}bg-white border-{{ theme }}-200 hover:border-{{ theme }}-300
-                                {% elif status == 'PENDING' %}bg-white border-slate-100 hover:border-{{ theme }}-200
-                                {% else %}bg-stone-50/50 border-stone-100 hover:border-stone-200{% endif %}
+                                {% else %}bg-white border-stone-100 hover:border-{{ theme }}-200{% endif %}
                                 {% if habit.target_count == 1 %}cursor-pointer{% endif %}" 
                                 {% if habit.target_count == 1 %}onclick="interactWithHabit({{ habit.id }}, 'toggle')"{% endif %}>
                                 
@@ -349,21 +405,18 @@
                                     <div class="flex items-center gap-4">
                                         <div id="habit-icon-{{ habit.id }}" class="w-10 h-10 rounded-xl flex items-center justify-center transition-colors 
                                             {% if status == 'COMPLETED' %}bg-{{ theme }}-600 text-white
-                                            {% elif status == 'EXPIRING' %}bg-{{ theme }}-50 text-{{ theme }}-600
-                                            {% else %}bg-slate-50 text-slate-400 group-hover:bg-{{ theme }}-50 group-hover:text-{{ theme }}-600{% endif %}">
+                                            {% else %}bg-stone-50 text-stone-400 group-hover:bg-{{ theme }}-50 group-hover:text-{{ theme }}-600{% endif %}">
                                             <i data-lucide="{{ habit.icon }}" class="w-5 h-5"></i>
                                         </div>
                                         <div class="flex flex-col items-start gap-1.5">
                                             <p id="habit-name-{{ habit.id }}" class="text-sm font-bold 
                                                 {% if status == 'COMPLETED' %}text-{{ theme }}-900
-                                                {% elif status == 'EXPIRING' %}text-{{ theme }}-900
-                                                {% else %}text-slate-800{% endif %}">{{ habit.name }}</p>
+                                                {% else %}text-stone-800{% endif %}">{{ habit.name }}</p>
                                             {% if habit.identity %}
                                                 <span id="habit-identity-{{ habit.id }}" 
                                                     title="{{ habit.identity.description or habit.identity.name }}"
                                                     class="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border transition-colors shadow-sm cursor-help
                                                     {% if status == 'COMPLETED' %}bg-{{ theme }}-100/50 text-{{ theme }}-600 border-{{ theme }}-200
-                                                    {% elif status == 'EXPIRING' %}bg-{{ theme }}-50 text-{{ theme }}-600 border-{{ theme }}-200
                                                     {% else %}bg-{{ theme }}-50 text-{{ theme }}-600 border-{{ theme }}-200 group-hover:bg-{{ theme }}-100{% endif %}">
                                                     {{ habit.identity.name }}
                                                 </span>
@@ -390,28 +443,8 @@
                                             </div>
                                         {% endif %}
 
-                                        <div class="flex flex-col items-end justify-center" id="streak-container-{{ habit.id }}">
-                                            {% set streak_unit = 'week' if habit.frequency.value == 'WEEKLY' else 'day' %}
-                                            
-                                            {% if status == 'COMPLETED' and habit.streak and habit.streak > 0 %}
-                                                <span id="streak-{{ habit.id }}" class="text-[11px] font-bold text-{{ theme }}-700 bg-{{ theme }}-100 px-2 py-1 rounded-lg flex items-center gap-1.5 shadow-sm border border-{{ theme }}-200">
-                                                    🔥 {{ habit.streak }} {{ streak_unit }} streak
-                                                </span>
-                                            {% elif status == 'EXPIRING' and habit.streak and habit.streak > 0 %}
-                                                <span id="streak-{{ habit.id }}" class="text-[11px] font-bold text-{{ theme }}-600 bg-white px-2 py-1 rounded-lg flex items-center gap-1.5 border-2 border-dashed border-{{ theme }}-300 shadow-sm">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                                    {{ habit.streak }} {{ streak_unit }}s at risk
-                                                </span>
-                                            {% elif status == 'PENDING' and habit.streak and habit.streak > 0 %}
-                                                <span id="streak-{{ habit.id }}" class="text-[11px] font-bold text-stone-500 bg-stone-50 px-2 py-1 rounded-lg flex items-center gap-1.5 border border-stone-200 shadow-sm">
-                                                    🔥 {{ habit.streak }} {{ streak_unit }} streak
-                                                </span>
-                                            {% else %}
-                                                <span id="streak-{{ habit.id }}" class="text-[11px] font-bold text-stone-400 bg-stone-50 px-2 py-1 rounded-lg flex items-center gap-1.5 border border-stone-200">
-                                                    <span class="opacity-50 grayscale text-sm leading-none">🌱</span>
-                                                    {% if habit.streak == 0 and habit.best_streak == 0 %}Start today{% else %}Restart streak{% endif %}
-                                                </span>
-                                            {% endif %}
+                                        <div class="flex flex-col items-end justify-center" id="rhythm-container-{{ habit.id }}">
+                                            <span id="rhythm-{{ habit.id }}" class="text-[11px] font-bold px-2 py-1 rounded-lg border whitespace-nowrap {% if status == 'COMPLETED' %}text-{{ theme }}-700 bg-{{ theme }}-100 border-{{ theme }}-200{% else %}text-stone-500 bg-stone-50 border-stone-200{% endif %}">{{ rhythms[habit.id].label }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -428,12 +461,18 @@
                                         </p>
                                     </div>
                                     
-                                    {% if habit in missed_yesterday %}
-                                    <button onclick="logYesterday({{ habit.id }})" class="shrink-0 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg text-[10px] font-bold transition-colors border border-indigo-200 shadow-sm ml-auto">
-                                        Recover Yesterday
-                                    </button>
+                                </div>
+
+                                {% if habit.tiny_version or habit.id in can_add_yesterday %}
+                                <div id="habit-extra-{{ habit.id }}" class="{% if status == 'COMPLETED' %}hidden{% endif %} mt-3 pl-14 flex flex-wrap gap-x-5 gap-y-1" onclick="event.stopPropagation()">
+                                    {% if habit.tiny_version %}
+                                    <button onclick="interactWithHabit({{ habit.id }}, 'tiny')" class="py-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 text-left">Small version: {{ habit.tiny_version }}</button>
+                                    {% endif %}
+                                    {% if habit.id in can_add_yesterday %}
+                                    <button onclick="logYesterday(this, {{ habit.id }})" class="py-1 text-xs font-bold text-stone-500 hover:text-stone-900">Did it yesterday</button>
                                     {% endif %}
                                 </div>
+                                {% endif %}
 
                             </div>
                         </div>
@@ -444,9 +483,9 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
                                 </div>
                                 <div class="text-left">
-                                    <h4 class="text-sm font-extrabold text-stone-900">Start building momentum</h4>
+                                    <h4 class="text-sm font-extrabold text-stone-900">Pick one small thing</h4>
                                     <p class="text-xs font-medium text-stone-400 mt-0.5 max-w-md leading-relaxed">
-                                        {{ ai_habit_empty_state | default("You don't need to change your whole life overnight. Pick just one small, daily action to start proving to yourself who you are.", true) }}
+                                        {{ ai_habit_empty_state | default("One habit is plenty to start with. Make it small enough for a bad day.", true) }}
                                     </p>
                                 </div>
                             </div>
@@ -456,6 +495,18 @@
                         </div>
                         {% endfor %}
                     </div>
+
+                    {% if habits and not session_running %}
+                    <p class="mt-8 px-1 text-sm font-medium text-stone-500">
+                        {% if set_aside %}Your planned deep work is set aside for today.
+                        <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">See it</a>
+                        {% elif queued_sessions %}{{ queued_sessions|length }} deep work session{{ 's' if queued_sessions|length != 1 }} planned today.
+                        <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">See the plan</a>
+                        {% else %}{{ ai_focus_empty_state | default('Want protected time for one important thing?', true) }}
+                        <a href="{{ url_for('focus_view.planner') }}" class="font-bold text-indigo-600 hover:text-indigo-800">Plan a session</a>
+                        {% endif %}
+                    </p>
+                    {% endif %}
                 </section>
             </main>
 
@@ -685,41 +736,28 @@
 
             if (data.status === 'success') {
                 // Update true backend progress
-                if (data.progress !== undefined && countDisplay) {
-                    countDisplay.innerText = `${data.progress} / ${targetCount}`;
-                }
-                // Update the progress bar
+                if (countDisplay) countDisplay.innerText = `${data.count} / ${targetCount}`;
+                if (minusBtn) minusBtn.disabled = (data.count === 0);
                 wrapper.dataset.status = data.habit_status;
-                updateDailyProgress();
+                wrapper.dataset.today = (data.progress > 0 || data.is_tiny) ? '1' : '0';
+                updateDoneToday();
+                updateNextCard(habitId, data);
                 
                 const iconBox = document.getElementById(`habit-icon-${habitId}`);
                 const nameEl = document.getElementById(`habit-name-${habitId}`);
                 const identityEl = document.getElementById(`habit-identity-${habitId}`);
-                const container = document.getElementById(`streak-container-${habitId}`);
 
-                const freq = wrapper.dataset.freq;
-                const streakUnit = freq === 'WEEKLY' ? 'week' : 'day';
                 const theme = wrapper.dataset.theme || 'indigo';
+                const done = data.habit_status === 'COMPLETED';
 
-                // Rebuild Streak Pill
-                container.innerHTML = '';
-                const streakSpan = document.createElement('span');
-                streakSpan.id = `streak-${habitId}`;
+                const pill = document.getElementById(`rhythm-${habitId}`);
+                pill.innerText = data.rhythm.label;
+                pill.className = 'text-[11px] font-bold px-2 py-1 rounded-lg border whitespace-nowrap ' + (done
+                    ? `text-${theme}-700 bg-${theme}-100 border-${theme}-200`
+                    : 'text-stone-500 bg-stone-50 border-stone-200');
 
-                if (data.habit_status === 'COMPLETED' && data.streak > 0) {
-                    streakSpan.className = `text-[11px] font-bold text-${theme}-700 bg-${theme}-100 px-2 py-1 rounded-lg flex items-center gap-1.5 shadow-sm border border-${theme}-200`;
-                    streakSpan.innerHTML = `🔥 ${data.streak} ${streakUnit} streak`;
-                } else if (data.habit_status === 'EXPIRING' && data.streak > 0) {
-                    streakSpan.className = `text-[11px] font-bold text-${theme}-600 bg-white px-2 py-1 rounded-lg flex items-center gap-1.5 border-2 border-dashed border-${theme}-300 shadow-sm`;
-                    streakSpan.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> ${data.streak} ${streakUnit}s at risk`;
-                } else if (data.habit_status === 'PENDING' && data.streak > 0) {
-                    streakSpan.className = `text-[11px] font-bold text-stone-500 bg-stone-50 px-2 py-1 rounded-lg flex items-center gap-1.5 border border-stone-200 shadow-sm`;
-                    streakSpan.innerHTML = `🔥 ${data.streak} ${streakUnit} streak`;
-                } else {
-                    streakSpan.className = `text-[11px] font-bold text-stone-400 bg-stone-50 px-2 py-1 rounded-lg flex items-center gap-1.5 border border-stone-200`;
-                    streakSpan.innerHTML = `<span class="opacity-50 grayscale text-sm leading-none">🌱</span> Restart streak`;
-                }
-                container.appendChild(streakSpan);
+                const extra = document.getElementById(`habit-extra-${habitId}`);
+                if (extra) extra.classList.toggle('hidden', done);
 
                 // Update Card Layout Classes without breaking Flex-col
                 card.className = `flex flex-col p-4 border rounded-2xl transition-all group ${targetCount === 1 ? 'cursor-pointer' : ''}`;
@@ -728,25 +766,15 @@
                 if (identityEl) identityEl.className = "text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border transition-colors shadow-sm cursor-help";
 
                 // Apply Colors
-                if (data.habit_status === 'COMPLETED') {
+                if (done) {
                     card.classList.add(`bg-${theme}-50/50`, `border-${theme}-100`);
                     iconBox.classList.add(`bg-${theme}-600`, `text-white`);
                     nameEl.classList.add(`text-${theme}-900`);
                     if (identityEl) identityEl.classList.add(`bg-${theme}-100/50`, `text-${theme}-600`, `border-${theme}-200`);
-                } else if (data.habit_status === 'EXPIRING') {
-                    card.classList.add('bg-white', `border-${theme}-200`, `hover:border-${theme}-300`);
-                    iconBox.classList.add(`bg-${theme}-50`, `text-${theme}-600`);
-                    nameEl.classList.add(`text-${theme}-900`);
-                    if (identityEl) identityEl.classList.add(`bg-${theme}-50`, `text-${theme}-600`, `border-${theme}-200`);
-                } else if (data.habit_status === 'PENDING') {
-                    card.classList.add('bg-white', 'border-slate-100', `hover:border-${theme}-200`);
-                    iconBox.classList.add('bg-slate-50', 'text-slate-400', `group-hover:bg-${theme}-50`, `group-hover:text-${theme}-600`);
-                    nameEl.classList.add('text-slate-800');
-                    if (identityEl) identityEl.classList.add(`bg-${theme}-50`, `text-${theme}-600`, `border-${theme}-200`, `group-hover:bg-${theme}-100`);
                 } else {
-                    card.classList.add('bg-stone-50/50', 'border-stone-100', 'hover:border-stone-200');
-                    iconBox.classList.add('bg-slate-50', 'text-slate-400', `group-hover:bg-${theme}-50`, `group-hover:text-${theme}-600`);
-                    nameEl.classList.add('text-slate-800');
+                    card.classList.add('bg-white', 'border-stone-100', `hover:border-${theme}-200`);
+                    iconBox.classList.add('bg-stone-50', 'text-stone-400', `group-hover:bg-${theme}-50`, `group-hover:text-${theme}-600`);
+                    nameEl.classList.add('text-stone-800');
                     if (identityEl) identityEl.classList.add(`bg-${theme}-50`, `text-${theme}-600`, `border-${theme}-200`, `group-hover:bg-${theme}-100`);
                 }
 
@@ -759,10 +787,7 @@
                     if (aiContainer) aiContainer.classList.remove('hidden');
                     if (aiText) aiText.innerText = data.ai_insight;
                     
-                    const recoverBtn = aiContainer.querySelector('button');
-
-                    // If completed, style green and HIDE the recover button
-                    if (data.progress >= targetCount && action !== 'unlog') {
+                    if (done) {
                         if (aiIcon) {
                             aiIcon.classList.remove('text-indigo-400', 'text-amber-500');
                             aiIcon.classList.add('text-emerald-500');
@@ -771,9 +796,6 @@
                             aiText.classList.remove('text-stone-500', 'font-medium');
                             aiText.classList.add('text-emerald-700', 'font-bold');
                         }
-                        if (recoverBtn) recoverBtn.classList.add('hidden');
-                        
-                    // If unlogged/incomplete, style neutral and REVEAL the recover button
                     } else {
                         if (aiIcon) {
                             aiIcon.classList.add('text-indigo-400');
@@ -783,7 +805,6 @@
                             aiText.classList.add('text-stone-500', 'font-medium');
                             aiText.classList.remove('text-emerald-700', 'font-bold');
                         }
-                        if (recoverBtn) recoverBtn.classList.remove('hidden');
                     }
                 } else {
                     if (aiContainer) aiContainer.classList.add('hidden');
@@ -817,25 +838,56 @@
             });
         }
 
-        function updateDailyProgress() {
-            const dailyHabits = document.querySelectorAll('.habit-row-item[data-freq="DAILY"]');
-            if (dailyHabits.length === 0) return;
-            
-            let completed = 0;
-            dailyHabits.forEach(row => {
-                if (row.dataset.status === 'COMPLETED') completed++;
-            });
-            
-            const total = dailyHabits.length;
-            const percentage = Math.round((completed / total) * 100);
-            
-            const bar = document.getElementById('daily-progress-bar');
-            const text = document.getElementById('daily-progress-text');
-            
-            if (bar) bar.style.width = `${percentage}%`;
-            if (text) text.innerText = `${completed}/${total} habits today`;
+        // Only says what happened. There is no total to fall short of.
+        function updateDoneToday() {
+            const done = document.querySelectorAll('.habit-row-item[data-today="1"]').length;
+            document.getElementById('done-today').innerText = done ? `${done} done today` : '';
         }
-        
+
+        // --- ONE NEXT THING ---
+        const nextCards = [...document.querySelectorAll('.next-card')];
+
+        function showNextCard() {
+            const open = nextCards.filter(card => card.dataset.done !== '1');
+            const current = nextCards.findIndex(card => !card.classList.contains('hidden'));
+            const next = open.find(card => nextCards.indexOf(card) > current) || open[0];
+            nextCards.forEach(card => card.classList.toggle('hidden', card !== next));
+            document.getElementById('next-done').classList.toggle('hidden', Boolean(next));
+            document.querySelectorAll('.next-skip').forEach(btn => btn.classList.toggle('hidden', open.length < 2));
+        }
+
+        function updateNextCard(habitId, data) {
+            const card = nextCards.find(c => c.dataset.habitId === String(habitId));
+            if (!card) return;
+            card.dataset.done = data.habit_status === 'COMPLETED' ? '1' : '0';
+
+            // Undoing a habit brings its suggestion back, unless another one is already showing
+            if (card.dataset.done === '0') {
+                if (!nextCards.some(c => !c.classList.contains('hidden'))) showNextCard();
+                return;
+            }
+            if (card.classList.contains('hidden')) return;
+
+            card.classList.add('hidden');
+            const hasMore = nextCards.some(c => c.dataset.done !== '1');
+            document.getElementById('next-done-title').innerText = data.is_tiny ? 'The small version counts.' : 'Done.';
+            const vote = data.identity ? `One vote for ${data.identity}. ` : '';
+            document.getElementById('next-done-text').innerText = `${vote}That makes ${data.rhythm.total} day${data.rhythm.total === 1 ? '' : 's'} so far. This can be enough for today.`;
+            document.getElementById('next-more').classList.toggle('hidden', !hasMore);
+            document.getElementById('next-done').classList.remove('hidden');
+        }
+
+        // Starts the session from the suggestion and puts its timer in the same place
+        async function openSession(sessionId) {
+            const index = sessionQueue.findIndex(s => s.id === sessionId);
+            if (index === -1) return;
+            currentQueueIndex = index;
+            loadSessionUI();
+            document.getElementById('deep-work-section').classList.remove('hidden');
+            document.getElementById('next-up').classList.add('hidden');
+            await handlePauseResume();
+        }
+
         // --- DEEP WORK STATE MACHINE & QUEUE LOGIC ---
         
         // 1. Serialize the Python list into a JavaScript array
@@ -1119,11 +1171,7 @@
         }
 
         function loadSessionUI() {
-            if (sessionQueue.length === 0) {
-                document.getElementById('session-title').textContent = "No Focus Planned Today";
-                document.getElementById('timer-controls').style.display = 'none';
-                return;
-            }
+            if (sessionQueue.length === 0) return;
 
             const current = sessionQueue[currentQueueIndex];
             
@@ -1252,6 +1300,24 @@
         });
 
         // The master save function used by both the Enter key and the Button click
+        const captureTargets = {
+            inbox: { url: '/actions/braindumps/catch', placeholder: 'Any thought...', saved: 'Saved to your inbox' },
+            journal: { url: '/actions/journals/quick', placeholder: 'One line today...', saved: 'Saved to your journal' }
+        };
+        let captureTarget = captureTargets.inbox;
+
+        function setCaptureTarget(name) {
+            captureTarget = captureTargets[name];
+            document.querySelectorAll('.capture-target').forEach(btn => {
+                const active = btn.dataset.target === name;
+                btn.setAttribute('aria-pressed', active);
+                ['bg-white', 'text-stone-900', 'shadow-sm'].forEach(c => btn.classList.toggle(c, active));
+                btn.classList.toggle('text-stone-500', !active);
+            });
+            thoughtInput.placeholder = captureTarget.placeholder;
+            thoughtInput.focus();
+        }
+
         async function submitThought() {
             const val = thoughtInput.value.trim();
             if (!val) return;
@@ -1268,19 +1334,19 @@
 
             try {
                 // 2. Fire the payload to the Python backend
-                const data = await apiCall('/actions/braindumps/catch', 'POST', { content: val });
+                const data = await apiCall(captureTarget.url, 'POST', { content: val });
 
                 // Flexible success check
                 if (data.status === 'success' || data.success) {
                     // 3. Success Animation (Safely checks if showToast exists)
                     if (typeof showToast === 'function') {
-                        showToast('Thought captured to Inbox!', 'success');
+                        showToast(captureTarget.saved, 'success');
                     }
-                    thoughtInput.placeholder = "✓ Thought saved!";
+                    thoughtInput.placeholder = captureTarget.saved;
                     thoughtInput.classList.add('!border-[var(--success-green)]', 'text-[var(--success-green)]');
                     
                     setTimeout(() => {
-                        thoughtInput.placeholder = "Write down any thought...";
+                        thoughtInput.placeholder = captureTarget.placeholder;
                         thoughtInput.classList.remove('!border-[var(--success-green)]', 'text-[var(--success-green)]');
                         thoughtInput.blur(); // Remove focus
                         shortcutHint.classList.remove('opacity-0'); 
@@ -1300,7 +1366,7 @@
                 sendBtn.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
                 
                 setTimeout(() => {
-                    thoughtInput.placeholder = "Write down any thought...";
+                    thoughtInput.placeholder = captureTarget.placeholder;
                 }, 3000);
             } finally {
                 thoughtInput.disabled = false;
@@ -1316,26 +1382,14 @@
             }
         });
 
-        // Log yesterday's missed habit
-        async function logYesterday(habitId) {
-            // Grab the button that was clicked
-            const btn = event.currentTarget;
-            const originalText = btn.innerText;
-            btn.innerText = "Recovering...";
+        // For a habit that happened yesterday but was not logged
+        async function logYesterday(btn, habitId) {
             btn.disabled = true;
-
-            const yesterday = new Date();
-            yesterday.setDate(yesterday.getDate() - 1);
-            const dateStr = yesterday.toISOString().split('T')[0];
-            
-            const data = await apiCall(`/actions/habits/${habitId}/toggle`, 'POST', { date: dateStr });
-            
+            const data = await apiCall(`/actions/habits/${habitId}/toggle`, 'POST', { date: '{{ yesterday.isoformat() }}' });
             if (data.status === 'success') {
-                // Instantly reload to sync the daily progress bar, streaks, and new AI notes!
-                window.location.reload(); 
+                window.location.reload();
             } else {
-                showToast('Error recovering yesterday', 'error');
-                btn.innerText = originalText;
+                showToast('That did not save. Try again.', 'error');
                 btn.disabled = false;
             }
         }

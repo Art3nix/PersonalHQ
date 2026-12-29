@@ -32,6 +32,7 @@ class BrainDump(db.Model):  # pylint: disable=R0903; # sqlalchemy class used to 
     )
     created_at: Mapped[datetime] = mapped_column(nullable=False)
     processed: Mapped[bool | None]
+    kept_at: Mapped[datetime | None]  # Set when someone brings back a faded thought
     
     ai_insight: Mapped[str | None]
 
