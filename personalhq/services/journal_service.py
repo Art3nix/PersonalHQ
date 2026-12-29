@@ -45,21 +45,27 @@ def get_active_prompt(user_id: int, journal):
     # Return the specific JournalPrompt model
     return journal.prompts[index]
 
-def save_quick_entry(user_id: int, content: str) -> JournalEntry:
+def last_used_journal(user_id: int):
+    """The journal that was written in last, or any journal, or None."""
+    return Journal.query.filter_by(user_id=user_id).outerjoin(JournalEntry).order_by(
+        JournalEntry.created_at.desc().nullslast(), Journal.id
+    ).first()
+
+def save_quick_entry(user_id: int, content: str, prompt_id: int | None = None) -> JournalEntry:
     """Saves a line without asking where it goes.
 
     It lands in the journal that was written in last. The first one ever creates a journal.
     """
-    journal = Journal.query.filter_by(user_id=user_id).outerjoin(JournalEntry).order_by(
-        JournalEntry.created_at.desc().nullslast(), Journal.id
-    ).first()
+    journal = last_used_journal(user_id)
     if not journal:
         journal = Journal(user_id=user_id, name="Journal", icon="book-open", color="indigo",
                           frequency=JournalFrequency.ON_DEMAND)
         db.session.add(journal)
         db.session.flush()
 
-    entry = JournalEntry(journal_id=journal.id, content=content.strip())
+    if prompt_id not in [prompt.id for prompt in journal.prompts]:
+        prompt_id = None
+    entry = JournalEntry(journal_id=journal.id, content=content.strip(), prompt_id=prompt_id)
     db.session.add(entry)
     db.session.commit()
     return entry

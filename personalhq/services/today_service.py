@@ -68,6 +68,25 @@ def unfinished_sessions_query(user_id: int, today):
     ).order_by(FocusSession.target_date, FocusSession.queue_order)
 
 
+def running_sessions_query(user_id: int, today):
+    """Sessions under way. One that was started before the day rolled over is still the same session."""
+    return FocusSession.query.filter(
+        FocusSession.user_id == user_id,
+        FocusSession.status.in_((SessionStatus.IN_PROGRESS, SessionStatus.PAUSED)),
+        FocusSession.target_date >= today - timedelta(days=1)
+    )
+
+
+def open_sessions(user_id: int, today) -> list:
+    """Everything the timer can show today: what is under way first, then what is planned."""
+    planned = FocusSession.query.filter_by(
+        user_id=user_id, target_date=today, status=SessionStatus.NOT_STARTED
+    ).order_by(FocusSession.queue_order).all()
+    running = running_sessions_query(user_id, today).order_by(FocusSession.id.desc()).all()
+    running.sort(key=lambda s: s.status != SessionStatus.IN_PROGRESS)
+    return running + planned
+
+
 # ── ONE NEXT THING ──
 
 def usual_minute(minutes: list) -> int | None:
@@ -166,11 +185,7 @@ def suggest_for(user, minute_now: int) -> list:
     habits = Habit.query.filter_by(user_id=user.id, is_active=True).order_by(Habit.id).all()
     ids = [habit.id for habit in habits]
     logs = load_logs(ids, today - timedelta(days=7))
-    sessions = FocusSession.query.filter(
-        FocusSession.user_id == user.id,
-        FocusSession.target_date == today,
-        FocusSession.status != SessionStatus.FINISHED
-    ).order_by(FocusSession.queue_order).all()
+    sessions = open_sessions(user.id, today)
     return suggest(
         [h for h in habits if get_habit_status(h, logs[h.id], today) == "OPEN"],
         sessions, load_rhythms(ids, today), load_usual_minutes(user, ids, today), find_paused(habits, logs, today),

@@ -100,6 +100,7 @@
 {% endblock %}
 
 {% block app_content %}
+    {% from "components/capture_choices.html" import capture_choices %}
     <div class="flex-1 flex overflow-hidden">
         <main class="w-[70%] overflow-y-auto custom-scrollbar p-12">
             
@@ -159,7 +160,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                     <button class="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-colors border border-emerald-100">Done</button>
                                 </form>
-                                <button onclick="openConvertModal({{ dump.id }})" class="px-4 py-2 bg-stone-50 text-stone-600 rounded-xl text-xs font-bold hover:bg-indigo-50 hover:text-indigo-600 transition-colors border border-stone-100 hover:border-indigo-100">
+                                <button type="button" aria-expanded="false" aria-controls="turn-into-{{ dump.id }}" onclick="toggleTurnInto(this)" class="px-4 py-2 bg-stone-50 text-stone-600 rounded-xl text-xs font-bold hover:bg-indigo-50 hover:text-indigo-600 transition-colors border border-stone-100">
                                     Turn into...
                                 </button>
                                 <div class="flex items-center gap-1">
@@ -175,6 +176,16 @@
                                 </div>
                             </div>
                         </div>
+
+                        <form id="turn-into-{{ dump.id }}" action="{{ url_for('capture.move_thought', dump_id=dump.id) }}" method="POST" class="hidden">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <div class="flex flex-wrap gap-2">
+                                {% for to, label, is_pro in capture_choices if not is_pro or current_user.access_level >= 2 %}
+                                <button name="to" value="{{ to }}" class="px-4 py-2.5 bg-stone-50 border border-stone-200 text-stone-700 rounded-xl text-sm font-bold hover:bg-stone-100 transition-colors">{{ label }}</button>
+                                {% endfor %}
+                                <button type="button" onclick="openConvertModal({{ dump.id }})" class="px-3 py-2.5 text-sm font-bold text-stone-500 hover:text-stone-900 transition-colors">With details</button>
+                            </div>
+                        </form>
 
                         {% if dump.ai_insight %}
                         <div class="pt-3 border-t border-stone-100/60 flex items-start gap-2">
@@ -493,6 +504,11 @@
 
 {% block extra_scripts %}
     <script>
+        function toggleTurnInto(btn) {
+            const hidden = document.getElementById(btn.getAttribute('aria-controls')).classList.toggle('hidden');
+            btn.setAttribute('aria-expanded', !hidden);
+        }
+
         function openEditDumpModal(data) {
             // 1. Set the dynamic form action
             document.getElementById('edit-dump-form').action = `/actions/braindumps/${data.id}/edit`;

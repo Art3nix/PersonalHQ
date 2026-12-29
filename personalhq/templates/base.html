@@ -75,12 +75,12 @@
             document.addEventListener('DOMContentLoaded', function() {
                 {% for category, message in messages %}
                     if (typeof showToast === 'function') {
-                        showToast("{{ message | e }}", "{{ 'error' if category == 'error' else 'success' }}");
+                        showToast({{ message|tojson }}, "{{ 'error' if category == 'error' else 'success' }}");
                     } else {
                         // Fallback if showToast not yet available (auth pages)
                         const fb = document.createElement('div');
                         fb.className = 'fixed top-6 right-6 z-[200] px-5 py-3.5 rounded-xl shadow-xl text-sm font-bold {{ "bg-red-50 text-red-600 border border-red-100" if category == "error" else "bg-stone-900 text-white" }}';
-                        fb.textContent = "{{ message | e }}";
+                        fb.textContent = {{ message|tojson }};
                         document.body.appendChild(fb);
                         setTimeout(() => fb.remove(), 4000);
                     }

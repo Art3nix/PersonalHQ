@@ -203,6 +203,10 @@
                 </h4>
             </div>
 
+            {% if not is_past and session.status == SessionStatus.NOT_STARTED %}
+            <button type="button" onclick="startSession({{ session.id }})" class="shrink-0 px-4 py-2 bg-stone-50 border border-stone-200 text-stone-700 rounded-xl text-sm font-bold hover:bg-stone-100 transition-colors">Start</button>
+            {% endif %}
+
             <div class="opacity-0 group-hover:opacity-100 transition-opacity ml-2 flex items-center gap-1 shrink-0">
                 <button type="button" data-id="{{ session.id }}" data-name="{{ session.name }}" data-date="{{ session.target_date.strftime('%Y-%m-%d') }}" data-duration="{{ session.target_duration_minutes }}" data-identity="{{ session.identity_id or '' }}" onclick="openEditSessionModal(this.dataset)" class="text-stone-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors p-2">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -246,10 +250,20 @@
                     </button>
                     {% endif %}
                     <button onclick="openNewSessionModal()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200">
-                        + Schedule Session
+                        Plan with details
                     </button>
                 </div>
             </header>
+
+            <form action="{{ url_for('focus_api.schedule_session') }}" method="POST" class="mb-12 flex flex-wrap gap-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="text" name="name" autocomplete="off" aria-label="What to work on" placeholder="What do you want to work on?"
+                       class="flex-1 min-w-[14rem] bg-white border border-stone-200 rounded-xl py-3 px-4 text-sm font-medium text-stone-900 outline-none focus:border-indigo-500">
+                {% set plan_button = 'px-5 py-3 bg-white border border-stone-200 text-stone-600 rounded-xl text-sm font-bold hover:bg-stone-50 transition-colors' %}
+                <button name="when" value="today" class="{{ plan_button }}">Today</button>
+                <button name="when" value="tomorrow" class="{{ plan_button }}">Tomorrow</button>
+                <button name="when" value="now" class="px-5 py-3 bg-stone-900 text-white rounded-xl text-sm font-bold hover:bg-stone-700 transition-colors">Start now</button>
+            </form>
 
             <div class="mb-12">
                 <h2 class="text-sm font-bold text-stone-900 mb-4 flex items-center gap-2">Today's Focus</h2>
@@ -436,7 +450,7 @@
                         <div>
                             <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Target Minutes</label>
                             <div class="relative">
-                                <input type="number" name="target_duration_minutes" id="new-session-duration" value="50" min="1" max="720" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium pr-12 text-stone-900">
+                                <input type="number" name="target_duration_minutes" id="new-session-duration" value="{{ usual_minutes }}" min="1" max="720" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium pr-12 text-stone-900">
                                 <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
                                     <span class="text-xs font-bold text-stone-400">min</span>
                                 </div>
@@ -746,6 +760,13 @@
         // Run once on load to catch back-button caching
         checkMidnightRollover();
         
+        async function startSession(sessionId) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response = await fetch(`/actions/focus/${sessionId}/resume`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } });
+            if (response.ok) window.location.href = "{{ url_for('dashboard.index') }}";
+            else showToast('That did not start. Try again.', 'error');
+        }
+
         async function toggleSession(sessionId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             const checkIcon = document.getElementById(`icon-check-${sessionId}`);
@@ -853,12 +874,7 @@
         }
 
         function openNewSessionModal() {
-            const now = new Date();
-            const localDate = now.getFullYear() + '-' + 
-                              String(now.getMonth() + 1).padStart(2, '0') + '-' + 
-                              String(now.getDate()).padStart(2, '0');
-            
-            document.getElementById('new-session-date').value = localDate;
+            document.getElementById('new-session-date').value = '{{ today.isoformat() }}';
             document.getElementById('slide-over-session').classList.remove('translate-x-full');
         }
         // Session History Chart

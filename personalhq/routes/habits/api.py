@@ -6,7 +6,7 @@ from flask_login import login_required, current_user
 from personalhq.models.habits import Habit, HabitFrequency
 from personalhq.extensions import db
 from personalhq.services.time_service import get_logical_today
-from personalhq.services.habit_service import describe_habit, get_or_create_log
+from personalhq.services.habit_service import DEFAULT_ICON, add_habit, can_add_habit, describe_habit, get_or_create_log
 
 habits_api_bp = Blueprint('habits_api', __name__, url_prefix='/actions/habits')
 
@@ -52,57 +52,26 @@ def log_tiny_version(habit_id):
 @habits_api_bp.route('/create', methods=['POST'])
 @login_required
 def create_habit():
-    name = request.form.get('name')
-    icon = request.form.get('icon')
-    frequency_str = request.form.get('frequency')
-    description = request.form.get('description')
-    trigger = request.form.get('trigger')
-    target_count = request.form.get('target_count', 1, type=int)
-    tiny_version = request.form.get('tiny_version', '').strip()
+    """Creates a habit. Only the name is needed."""
+    def text(field):
+        return request.form.get(field, '').strip() or None
 
-    if not name or not frequency_str or not icon:
+    if not text('name'):
+        return redirect(url_for('habits_view.manage'))
+    if not can_add_habit(current_user):
+        flash("You've reached your foundation limit of 3 habits. Upgrade your space to add more.", "info")
         return redirect(url_for('habits_view.manage'))
 
-    frequency = HabitFrequency.DAILY if frequency_str == 'DAILY' else HabitFrequency.WEEKLY
-    
-    # ---------------------------------------------------------
-    # SECURITY LOCK 1: Habit Limit (Max 3 for Basic)
-    # ---------------------------------------------------------
-    if current_user.access_level < 2:
-        active_count = Habit.query.filter_by(user_id=current_user.id, is_active=True).count()
-        if active_count >= 3:
-            flash("You've reached your foundation limit of 3 habits. Upgrade your space to add more.", "info")
-            return redirect(url_for('habits_view.manage'))
-
-    # ---------------------------------------------------------
-    # SECURITY LOCK 2: Identity Mapping (Pro Only)
-    # ---------------------------------------------------------
-    if current_user.access_level >= 2:
-        identity_id = request.form.get('identity_id', type=int)
-    else:
-        identity_id = None
-    # ---------------------------------------------------------
-
-    craving = request.form.get('craving', '').strip()
-    reward = request.form.get('reward', '').strip()
-
-    new_habit = Habit(
-        user_id=current_user.id,
-        name=name.strip(),
-        icon=icon.strip(),
-        frequency=frequency,
-        identity_id=identity_id,
-        tiny_version=tiny_version or None,
-        target_count=target_count,
-        description=description.strip() if description else None,
-        trigger=trigger.strip() if trigger else None,
-        craving=craving if craving else None,
-        reward=reward if reward else None,
+    habit = add_habit(
+        current_user, text('name'),
+        icon=text('icon') or DEFAULT_ICON,
+        frequency=HabitFrequency.WEEKLY if text('frequency') == 'WEEKLY' else HabitFrequency.DAILY,
+        # Linking habits to identities is part of Pro
+        identity_id=request.form.get('identity_id', type=int) if current_user.access_level >= 2 else None,
+        target_count=max(1, request.form.get('target_count', 1, type=int)),
+        **{field: text(field) for field in ('tiny_version', 'description', 'trigger', 'craving', 'reward')}
     )
-
-    db.session.add(new_habit)
-    db.session.commit()
-    flash(f'Habit "{new_habit.name}" created successfully.', 'success')
+    flash(f'Habit "{habit.name}" created successfully.', 'success')
     return redirect(url_for('habits_view.manage'))
 
 @habits_api_bp.route('/<int:habit_id>/edit', methods=['POST'])
