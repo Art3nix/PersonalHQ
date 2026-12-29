@@ -3,7 +3,7 @@
 from datetime import datetime, date
 
 from flask_login import UserMixin
-from sqlalchemy import String
+from sqlalchemy import String, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from personalhq.models.subscriptions import SubscriptionStatus
@@ -26,6 +26,8 @@ class User(UserMixin, db.Model):
     life_expectancy: Mapped[int | None]
     timezone: Mapped[str] = mapped_column(default="UTC", server_default="UTC")
     day_reset_hour: Mapped[int] = mapped_column(default=3, server_default="3")
+    # Whether Kairos may move the reset hour. Off once the user picks an hour themselves.
+    day_reset_auto: Mapped[bool] = mapped_column(default=True, server_default=true())
     # Tracks if the user manually ended their day early
     day_closed_on: Mapped[date | None] = mapped_column(nullable=True)
     # How much the user wants from today: full, light or rest. Only valid on day_size_on.

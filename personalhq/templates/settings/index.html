@@ -90,10 +90,13 @@
                     <label for="day_reset_hour" class="block text-sm font-bold text-stone-900 mb-2">Day Reset Time</label>
                     <div class="relative">
                         <select id="day_reset_hour" name="day_reset_hour" class="appearance-none w-full bg-stone-50 border border-stone-200 text-stone-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 pr-10 transition-colors cursor-pointer outline-none">
+                            <option value="auto" {% if current_user.day_reset_auto %}selected{% endif %}>
+                                Automatic (now {{ (current_user.day_reset_hour % 12) or 12 }}:00 {{ 'AM' if current_user.day_reset_hour < 12 else 'PM' }})
+                            </option>
                             {% for hour in range(24) %}
                                 {% set display_hour = hour if hour > 0 and hour <= 12 else (12 if hour == 0 else hour - 12) %}
                                 {% set am_pm = 'AM' if hour < 12 else 'PM' %}
-                                <option value="{{ hour }}" {% if current_user.day_reset_hour == hour %}selected{% endif %}>
+                                <option value="{{ hour }}" {% if not current_user.day_reset_auto and current_user.day_reset_hour == hour %}selected{% endif %}>
                                     {{ display_hour }}:00 {{ am_pm }} {% if hour == 0 %}(Midnight){% endif %}
                                 </option>
                             {% endfor %}
@@ -104,6 +107,7 @@
                     </div>
                     <p class="mt-2 text-[11px] font-medium text-stone-500">
                         Your logical midnight. Habits logged before this time will count towards "yesterday".
+                        Automatic follows when you sleep. Pick an hour and it stays there.
                     </p>
                 </div>
 

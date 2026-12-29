@@ -1,6 +1,5 @@
 """Module handling complex business logic for User accounts and settings."""
 
-from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from personalhq.extensions import db
@@ -9,16 +8,70 @@ from personalhq.models.journalentries import JournalEntry
 from personalhq.models.user_activity import UserActivity
 from personalhq.models.focussessions import FocusSession
 from personalhq.models.habit_logs import HabitLog
+from personalhq.services.time_service import get_user_zone
+
+MIN_TIMESTAMPS = 10
+
+# An automatic reset is always in the morning half of the clock. An evening hour can look quiet
+# only because someone has not opened Kairos yet, and a reset there cuts their evening in two.
+NIGHT_RESETS = range(0, 8)
+MORNING_RESETS = range(8, 12)  # For people who work at night and sleep during the day
+TYPICAL_RESET = 4
+
+# How many different nights someone must be up in every stretch of the night to count as a night worker
+MIN_NIGHTS_AWAKE = 3
+
+
+def _days_active(local_times, start_hour, length):
+    """On how many days there was any activity in the window. Ten clicks in one evening count once."""
+    days = set()
+    for moment in local_times:
+        shifted = moment - timedelta(hours=start_hour)
+        if shifted.hour < length:
+            days.add(shifted.date())
+    return len(days)
+
+
+def pick_reset_hour(local_times, current_hour):
+    """
+    Picks the hour that best falls inside the user's sleep, from the local times they were active.
+
+    The longest gap is not used, because it is often the day: someone who opens Kairos in the
+    morning and before bed is away longer while awake than while asleep. So the night is assumed
+    to be sleep, unless the user is regularly active all through it and quiet in the morning.
+    """
+    def activity_around(hour):
+        return _days_active(local_times, hour - 3, 6)
+
+    nights_awake = min(_days_active(local_times, start, 4) for start in range(0, 5))
+    mornings_awake = min(_days_active(local_times, start, 4) for start in range(8, 12))
+    works_nights = nights_awake >= MIN_NIGHTS_AWAKE and mornings_awake * 2 <= nights_awake
+
+    candidates = MORNING_RESETS if works_nights else NIGHT_RESETS
+    activity = {hour: activity_around(hour) for hour in candidates}
+    quietest = min(activity.values())
+
+    # Moving the reset is disruptive, so stay if the current hour is just as good
+    if activity.get(current_hour) == quietest:
+        return current_hour
+
+    best = min(candidates, key=lambda hour: (activity[hour], abs(hour - TYPICAL_RESET)))
+
+    # A one hour difference is noise
+    if current_hour in candidates and abs(best - current_hour) < 2:
+        return current_hour
+    return best
+
 
 def recalculate_user_reset_hour(user):
     """
-    Finds the user's deepest period of inactivity over the last 14 days
-    and updates their day_reset_hour to the exact middle of that period.
+    Moves day_reset_hour into the user's sleep, based on their activity over the last 14 days.
+    Leaves it alone if the user picked the hour themselves.
     """
-    try:
-        user_zone = ZoneInfo(user.timezone or "UTC")
-    except Exception:
-        user_zone = ZoneInfo("UTC")
+    if not user.day_reset_auto:
+        return user.day_reset_hour
+
+    user_zone = get_user_zone(user)
 
     now_utc = datetime.now(timezone.utc)
     two_weeks_ago_utc = now_utc - timedelta(days=14)
@@ -37,55 +90,19 @@ def recalculate_user_reset_hour(user):
     # Remove any Nones just in case
     all_utc_timestamps = [dt for dt in all_utc_timestamps if dt is not None]
 
-    if len(all_utc_timestamps) < 10:
-        return
-        
-    hourly_activity = [0] * 24
-    for dt in all_utc_timestamps:
-        aware_utc_dt = dt.replace(tzinfo=timezone.utc)
-        local_dt = aware_utc_dt.astimezone(user_zone)
-        hourly_activity[local_dt.hour] += 1
-        
-    min_activity = float('inf')
-    best_start_hour = 3 # Defaults to 3 (which means proposed_hour will be 6 AM)
-    
-    for i in range(24):
-        # Calculate what the reset hour WOULD be if we picked this window
-        test_reset_hour = (i + 3) % 24
-        
-        # ---------------------------------------------------------
-        # THE DAYTIME CONSTRAINT
-        # Strictly forbid the day reset from falling between 9:00 AM and 9:00 PM.
-        # This prevents the 9-to-5 workday from being mistaken for a sleep window.
-        # Allowed reset hours: 22, 23, 0, 1, 2, 3, 4, 5, 6, 7, 8.
-        # ---------------------------------------------------------
-        if 9 <= test_reset_hour <= 21:
-            continue
-            
-        # Sum the activity for this 6-hour window
-        window_sum = sum(hourly_activity[(i + j) % 24] for j in range(6))
-        
-        if window_sum < min_activity:
-            min_activity = window_sum
-            best_start_hour = i
-            
-    # Calculate the final winning hour
-    proposed_hour = (best_start_hour + 3) % 24
-    current_hour = user.day_reset_hour
-    
-    # ---------------------------------------------------------
-    # HYSTERESIS: THE ANTI-JITTER LOCK
-    # Calculate the absolute difference across the 24-hour circle
-    # ---------------------------------------------------------
-    diff = min(abs(proposed_hour - current_hour), 24 - abs(proposed_hour - current_hour))
-    
-    # Only update the database if their routine has shifted by 2 or more hours
-    if diff >= 2:
-        user.day_reset_hour = proposed_hour
+    if len(all_utc_timestamps) < MIN_TIMESTAMPS:
+        return user.day_reset_hour
+
+    local_times = [
+        dt.replace(tzinfo=timezone.utc).astimezone(user_zone).replace(tzinfo=None) for dt in all_utc_timestamps
+    ]
+    reset_hour = pick_reset_hour(local_times, user.day_reset_hour)
+
+    if reset_hour != user.day_reset_hour:
+        user.day_reset_hour = reset_hour
         db.session.commit()
-        return proposed_hour
-        
-    return current_hour
+
+    return reset_hour
 
 def cleanup_old_user_activity(days_to_keep: int = 30):
     """
