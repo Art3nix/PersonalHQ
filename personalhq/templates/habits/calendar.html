@@ -448,7 +448,7 @@
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         
         // 1. Send the action to the API
-        await fetch(`/actions/habits/${habitId}/${actionRoute}`, {
+        await fetch(`{{ request.script_root }}/actions/habits/${habitId}/${actionRoute}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify({ date: dateStr })

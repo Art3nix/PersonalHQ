@@ -470,7 +470,7 @@
 
         // --- PROMPT MODAL LOGIC ---
         function openEditPromptModal(data) {
-            document.getElementById('edit-prompt-form').action = `/actions/journals/prompts/${data.id}/edit`;
+            document.getElementById('edit-prompt-form').action = `{{ request.script_root }}/actions/journals/prompts/${data.id}/edit`;
             document.getElementById('edit-prompt-text').value = data.text;
             
             const modal = document.getElementById('edit-prompt-modal');
@@ -529,7 +529,7 @@
         }
 
         // --- AUTO-SAVE & RECOVERY LOGIC ---
-        const draftKey = `journal_draft_{{ journal.id }}`;
+        const draftKey = 'journal_draft_{{ request.script_root }}{{ journal.id }}';
         // Tell the script if we are in Edit Mode
         const isEditing = {{ 'true' if entry_to_edit else 'false' }};
         let isDirty = false;

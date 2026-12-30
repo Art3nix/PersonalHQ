@@ -207,7 +207,7 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
                                 {% if bucket.experiences %}
                                     {% for link in bucket.experiences | sort(attribute='experience.is_completed') %}
                                     {% set exp_color = link.experience.core_theme.color if link.experience.core_theme else 'stone' %}
@@ -923,7 +923,7 @@
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             
             try {
-                const response = await fetch(`/actions/life/experiences/${expId}/toggle`, {
+                const response = await fetch(`{{ request.script_root }}/actions/life/experiences/${expId}/toggle`, {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrfToken }
                 });
@@ -957,7 +957,7 @@
         }
 
         function openEditBucketModal(data) {
-            document.getElementById('edit-bucket-form').action = `/actions/life/buckets/${data.id}/edit`;
+            document.getElementById('edit-bucket-form').action = `{{ request.script_root }}/actions/life/buckets/${data.id}/edit`;
             
             document.getElementById('edit-bucket-name').value = data.name;
             document.getElementById('edit-bucket-theme').value = data.theme;
@@ -972,7 +972,7 @@
         }
 
         function openEditExpModal(data) {
-            document.getElementById('edit-exp-form').action = `/actions/life/experiences/${data.id}/edit`;
+            document.getElementById('edit-exp-form').action = `{{ request.script_root }}/actions/life/experiences/${data.id}/edit`;
             
             document.getElementById('edit-exp-name').value = data.name;
             document.getElementById('edit-exp-details').value = data.details;

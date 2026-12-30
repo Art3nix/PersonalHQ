@@ -459,7 +459,7 @@
 
         function openEditDumpModal(data) {
             // 1. Set the dynamic form action
-            document.getElementById('edit-dump-form').action = `/actions/braindumps/${data.id}/edit`;
+            document.getElementById('edit-dump-form').action = `{{ request.script_root }}/actions/braindumps/${data.id}/edit`;
             
             // 2. Fetch the text safely from the DOM (preserves line breaks and avoids escaping issues)
             const content = document.getElementById(`dump-content-${data.id}`).innerText;
@@ -475,7 +475,7 @@
             const content = document.getElementById(`dump-content-${dumpId}`).innerText;
 
             // Set the URL so the form knows which dump to convert/delete
-            document.getElementById('convert-form').action = `/actions/braindumps/${dumpId}/convert`;
+            document.getElementById('convert-form').action = `{{ request.script_root }}/actions/braindumps/${dumpId}/convert`;
             
             // Pre-fill the relevant inputs
             const truncated = content.length > 80 ? content.substring(0, 80) + '...' : content;
@@ -550,7 +550,7 @@
 
             try {
                 // Send the thought to the Python backend
-                const response = await fetch('/actions/braindumps/catch', {
+                const response = await fetch('{{ request.script_root }}/actions/braindumps/catch', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

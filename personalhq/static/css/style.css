@@ -88,9 +88,6 @@ dialog[open]::backdrop { opacity: 1; }
     details[open]::details-content { height: auto; opacity: 1; }
 }
 
-/* A day that was just counted draws its own mark */
-@keyframes draw-mark { from { opacity: 0; transform: scaleY(0.2); } }
-
 /* Landing page. The picture is visible from the first moment, it only settles into place. */
 .rise { animation: rise 800ms var(--ease-out); }
 @keyframes rise { from { transform: translateY(32px); } }

@@ -327,7 +327,7 @@
             }
 
             // FETCH API
-            const data = await apiCall(`/actions/habits/${habitId}/${action}`, 'POST', {});
+            const data = await apiCall(`{{ request.script_root }}/actions/habits/${habitId}/${action}`, 'POST', {});
 
             if (data.status === 'success') {
                 // Update true backend progress
@@ -441,14 +441,14 @@
         // --- DEEP WORK WITHOUT PLANNING ---
         async function startDeepWork(btn) {
             btn.disabled = true;
-            const data = await postOrToast('/actions/focus/start', { name: btn.dataset.name || '' });
+            const data = await postOrToast('{{ request.script_root }}/actions/focus/start', { name: btn.dataset.name || '' });
             if (data) location.reload();
             btn.disabled = false;
         }
 
         async function logDeepWork(btn, minutes) {
             btn.disabled = true;
-            const data = await postOrToast('/actions/focus/log', { minutes });
+            const data = await postOrToast('{{ request.script_root }}/actions/focus/log', { minutes });
             btn.disabled = false;
             if (!data) return;
             stoppedSession = { id: data.session_id };
@@ -462,7 +462,7 @@
             const current = sessionQueue[currentQueueIndex];
             const btn = document.getElementById('end-session-btn');
             btn.disabled = true;
-            const data = await postOrToast(`/actions/focus/${current.id}/finish`);
+            const data = await postOrToast(`{{ request.script_root }}/actions/focus/${current.id}/finish`);
             btn.disabled = false;
             if (!data) return;
 
@@ -498,7 +498,7 @@
 
         let detailsSaving = Promise.resolve();
         function saveDetails(details) {
-            detailsSaving = postOrToast(`/actions/focus/${stoppedSession.id}/details`, details).then(data => {
+            detailsSaving = postOrToast(`{{ request.script_root }}/actions/focus/${stoppedSession.id}/details`, details).then(data => {
                 if (!data) return;
                 document.getElementById('done-minutes').value = data.minutes;
                 document.getElementById('done-title').textContent = `${data.minutes} minute${data.minutes === 1 ? '' : 's'} of deep work.`;
@@ -514,17 +514,17 @@
 
         async function keepGoing() {
             await detailsSaving;
-            if (await postOrToast(`/actions/focus/${stoppedSession.id}/reopen`, { planned: stoppedSession.planned })) location.reload();
+            if (await postOrToast(`{{ request.script_root }}/actions/focus/${stoppedSession.id}/reopen`, { planned: stoppedSession.planned })) location.reload();
         }
 
         async function forgetSession() {
             await detailsSaving;
-            if (await postOrToast(`/actions/focus/${stoppedSession.id}/clear`, { planned: stoppedSession.planned })) location.reload();
+            if (await postOrToast(`{{ request.script_root }}/actions/focus/${stoppedSession.id}/clear`, { planned: stoppedSession.planned })) location.reload();
         }
 
         async function nameRunningSession(name) {
             const current = sessionQueue[currentQueueIndex];
-            const data = await postOrToast(`/actions/focus/${current.id}/details`, { name });
+            const data = await postOrToast(`{{ request.script_root }}/actions/focus/${current.id}/details`, { name });
             if (!data) return;
             current.name = data.name;
             loadSessionUI();
@@ -535,7 +535,7 @@
             const card = document.getElementById('invite');
             const buttons = card.querySelectorAll('button');
             buttons.forEach(btn => { btn.disabled = true; });
-            const data = await postOrToast('/actions/capture/invite', {
+            const data = await postOrToast('{{ request.script_root }}/actions/capture/invite', {
                 kind: card.dataset.kind, id: Number(card.dataset.id) || null, value
             });
             buttons.forEach(btn => { btn.disabled = false; });
@@ -551,7 +551,7 @@
         }
 
         async function skipInvite() {
-            if (await postOrToast('/actions/capture/invite', { kind: 'skip' })) document.getElementById('invite').remove();
+            if (await postOrToast('{{ request.script_root }}/actions/capture/invite', { kind: 'skip' })) document.getElementById('invite').remove();
         }
 
         // --- DEEP WORK STATE MACHINE & QUEUE LOGIC ---
@@ -626,7 +626,7 @@
             const current = sessionQueue[currentQueueIndex];
             
             // If it's IN_PROGRESS, we pause it. Otherwise (PAUSED or NOT_STARTED), we resume/start it.
-            const endpoint = (current.status === 'IN_PROGRESS') ? `/actions/focus/${current.id}/pause` : `/actions/focus/${current.id}/resume`;
+            const endpoint = (current.status === 'IN_PROGRESS') ? `{{ request.script_root }}/actions/focus/${current.id}/pause` : `{{ request.script_root }}/actions/focus/${current.id}/resume`;
             
             const data = await apiCall(endpoint);
             if (data.status === 'success') {
@@ -647,7 +647,7 @@
             if (sessionQueue.length === 0) return;
             const current = sessionQueue[currentQueueIndex];
             
-            const data = await apiCall(`/actions/focus/${current.id}/status`, 'GET');
+            const data = await apiCall(`{{ request.script_root }}/actions/focus/${current.id}/status`, 'GET');
             
             if (data.status === 'success') {
                 const elapsed = data.data.elapsed_seconds || 0;
@@ -825,7 +825,7 @@
             if (!val || thoughtInput.disabled) return;
 
             thoughtInput.disabled = true;
-            const data = await postOrToast('/actions/capture', { content: val, to });
+            const data = await postOrToast('{{ request.script_root }}/actions/capture', { content: val, to });
             thoughtInput.disabled = false;
             if (!data) return;  // What they wrote stays in the box
 
@@ -850,7 +850,7 @@
         // For a habit that happened yesterday but was not logged
         async function logYesterday(btn, habitId) {
             btn.disabled = true;
-            const data = await apiCall(`/actions/habits/${habitId}/toggle`, 'POST', { date: '{{ yesterday.isoformat() }}' });
+            const data = await apiCall(`{{ request.script_root }}/actions/habits/${habitId}/toggle`, 'POST', { date: '{{ yesterday.isoformat() }}' });
             if (data.status === 'success') {
                 window.location.reload();
             } else {

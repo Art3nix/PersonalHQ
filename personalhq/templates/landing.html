@@ -42,6 +42,7 @@
 {% set h2 = 'max-w-3xl text-4xl font-normal leading-[1.1] tracking-tight sm:text-5xl' %}
 {% set h3 = 'text-2xl font-normal tracking-tight sm:text-3xl' %}
 {% set start_url = url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.register') %}
+{% set demo_url = '/demo/dashboard/' %}
 {% set start_label = 'Open Kairos' if current_user.is_authenticated else 'Start free' %}
 
 {% block content %}
@@ -51,15 +52,27 @@
         <p class="mt-7 max-w-2xl text-lg leading-relaxed text-stone-300 sm:text-xl sm:leading-relaxed">Miss a day, or ten, and nothing resets. Kairos counts the days you did show up, then gives you one small thing to do next. A focus timer, an inbox and a journal come with it.</p>
         <div class="mt-9 flex flex-wrap gap-3">
             <a href="{{ start_url }}" class="btn btn-light min-h-[52px] px-8 text-base">{{ start_label }}</a>
-            <a href="#how-it-works" class="btn btn-outline-light min-h-[52px] px-7 text-base">See how it works</a>
+            <a href="{{ demo_url }}" class="demo-link btn btn-outline-light min-h-[52px] px-7 text-base">Try the demo</a>
         </div>
-        <p class="mt-4 text-sm text-stone-300">Free for three habits. No card needed.</p>
+        <p class="mt-4 text-sm text-stone-300">Free for three habits. No card needed. The demo needs no account.</p>
+    </div>
+
+    {# The picture is a photo of the demo at this size, so the real one can take its place without a jump. #}
+    <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-0 xl:px-12">
+        <div id="demo" class="rise relative mt-12 scroll-mt-4 overflow-hidden rounded-t-lg border border-b-0 border-white/15 bg-white sm:mt-16 lg:rounded-none lg:border-x-0 xl:rounded-t-lg xl:border-x">
+        <a href="{{ demo_url }}" class="demo-link group block">
         <picture>
             <source media="(max-width: 639px)" srcset="{{ url_for('static', filename='img/dashboard-phone.webp') }}" width="780" height="1280">
-            <img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2560" height="1600" fetchpriority="high"
+            <img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2368" height="1480" fetchpriority="high"
                  alt="The Kairos dashboard: one suggested next step with a start button, and today’s habits below it"
-                 class="rise mt-12 h-auto w-full rounded-t-lg border border-b-0 border-white/15 sm:mt-16">
+                 class="h-auto w-full">
         </picture>
+        <span class="absolute inset-x-0 bottom-0 flex flex-col items-center justify-between gap-3 border-t border-white/15 bg-brand-900 px-5 py-5 text-center sm:flex-row sm:px-8 sm:text-left">
+            <span class="text-stone-50">This is the real app, filled with sample data. Click anything.</span>
+            <span class="btn btn-light">Try it here</span>
+        </span>
+        </a>
+        </div>
     </div>
 </section>
 
@@ -234,6 +247,38 @@
 
 {% block extra_scripts %}
 <script>
+    // On a computer the demo opens in place of its picture. Smaller screens follow the link and get it full screen.
+    function openDemo(event) {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        const url = `{{ demo_url }}?tz=${encodeURIComponent(zone)}`;
+        const box = document.getElementById('demo');
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        if (innerWidth < 1024) return location.assign(url);
+
+        if (!box.querySelector('iframe')) {
+            const frame = document.createElement('iframe');
+            frame.title = 'Kairos demo with sample data';
+            frame.className = 'absolute inset-0 h-full w-full opacity-0 transition-opacity duration-300';
+            frame.addEventListener('load', () => {
+                // A server that forbids frames shows an empty page here, so open the demo on its own instead
+                let works = false;
+                try { works = !!frame.contentDocument.getElementById('content'); } catch {}
+                if (!works) return location.assign(url);
+                frame.classList.remove('opacity-0');
+                box.querySelector('a').style.visibility = 'hidden';
+                box.removeAttribute('aria-busy');
+                frame.focus({ preventScroll: true });
+            }, { once: true });
+            box.querySelector('.btn').textContent = 'Opening…';
+            box.setAttribute('aria-busy', 'true');
+            frame.src = url;
+            box.append(frame);
+        }
+        box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+    document.querySelectorAll('.demo-link').forEach(link => link.addEventListener('click', openDemo));
+
     // The two examples draw themselves once, when they come into view
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const drawn = new IntersectionObserver(entries => entries.forEach(({ isIntersecting, target }) => {

@@ -60,6 +60,11 @@
 
         <div class="shrink-0 border-t border-white/10 px-3 py-4">
             <p class="sidebar-text truncate px-3 pb-2 text-sm text-stone-300" title="{{ current_user.email }}">{{ current_user.first_name }}</p>
+            {% if config.IS_DEMO %}
+            <a href="{{ url_for('auth.register') }}" title="Start free" class="{{ side_link }} font-bold text-amber-400 hover:bg-white/5">
+                <i data-lucide="arrow-up-right" class="h-5 w-5 shrink-0"></i><span class="sidebar-text">Start your own, free</span>
+            </a>
+            {% else %}
             <a href="{{ url_for('settings.index') }}" title="Settings" {% if here == 'settings.index' %}aria-current="page"{% endif %}
                class="{{ side_link }} {% if here == 'settings.index' %}bg-white/10 font-bold text-white{% else %}text-stone-300 hover:bg-white/5 hover:text-white{% endif %}">
                 <i data-lucide="settings" class="h-5 w-5 shrink-0"></i><span class="sidebar-text">Settings</span>
@@ -70,6 +75,7 @@
             <a id="sidebar-profile-logout" href="{{ url_for('auth.logout') }}" title="Log out" class="{{ side_link }} text-stone-300 hover:bg-white/5 hover:text-white">
                 <i data-lucide="log-out" class="h-5 w-5 shrink-0"></i><span class="sidebar-text">Log out</span>
             </a>
+            {% endif %}
             <button type="button" id="sidebar-toggle-btn" aria-label="Collapse or expand the menu" onclick="toggleSidebar()" title="Make the menu narrow or wide" class="{{ side_link }} hidden w-full text-stone-300 hover:bg-white/5 hover:text-white lg:flex">
                 <i data-lucide="chevrons-left" class="h-5 w-5 shrink-0"></i><span class="sidebar-text">Collapse</span>
             </button>
@@ -77,6 +83,12 @@
     </aside>
 
     <main class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" id="content" tabindex="-1">
+        {% if config.IS_DEMO %}
+        <div class="demo-bar flex shrink-0 flex-wrap items-center gap-x-5 border-b border-stone-200 bg-stone-50 px-5 text-sm text-stone-700 lg:px-8">
+            <span class="py-2">Demo with sample data<span class="hidden sm:inline">. Only you see your changes, and they disappear after a few hours.</span></span>
+            <a href="{{ url_for('landing.landing') }}" class="link ml-auto inline-flex min-h-[44px] items-center">Back to the website</a>
+        </div>
+        {% endif %}
         {% if is_overtime or is_day_closed_early %}
         <form action="{{ url_for('dashboard.toggle_end_day') }}" method="POST" class="flex shrink-0 flex-wrap items-center justify-center gap-x-4 border-b border-amber-200 bg-amber-50 px-4 text-sm text-stone-700">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>

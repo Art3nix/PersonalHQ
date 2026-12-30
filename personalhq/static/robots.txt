@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /api/
+Disallow: /demo
 Allow: /
 
 Sitemap: https://meetkairos.app/sitemap.xml

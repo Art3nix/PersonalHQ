@@ -638,7 +638,7 @@
         
         async function startSession(sessionId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const response = await fetch(`/actions/focus/${sessionId}/resume`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } });
+            const response = await fetch(`{{ request.script_root }}/actions/focus/${sessionId}/resume`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } });
             if (response.ok) window.location.href = "{{ url_for('dashboard.index') }}";
             else showToast('That did not start. Try again.', 'error');
         }
@@ -654,7 +654,7 @@
                 }
             }
             try {
-                const response = await fetch(`/actions/focus/${sessionId}/toggle`, {
+                const response = await fetch(`{{ request.script_root }}/actions/focus/${sessionId}/toggle`, {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrfToken }
                 });
@@ -705,7 +705,7 @@
                     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
                     
                     try {
-                        await fetch('/actions/focus/reorder', {
+                        await fetch('{{ request.script_root }}/actions/focus/reorder', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -729,7 +729,7 @@
         });
 
         function openEditSessionModal(data) {
-            document.getElementById('edit-session-form').action = `/actions/focus/${data.id}/edit`;
+            document.getElementById('edit-session-form').action = `{{ request.script_root }}/actions/focus/${data.id}/edit`;
             document.getElementById('edit-session-name').value = data.name;
             document.getElementById('edit-session-date').value = data.date;
             document.getElementById('edit-session-duration').value = data.duration;
@@ -781,7 +781,7 @@
 
         async function carryOver() {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const res = await fetch('/actions/focus/carry-over', {
+            const res = await fetch('{{ request.script_root }}/actions/focus/carry-over', {
                 method: 'POST',
                 headers: { 'X-CSRFToken': csrfToken }
             });

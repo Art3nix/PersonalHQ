@@ -832,7 +832,7 @@
         // Toggle habit on a specific past date (from sparkline dots)
         async function managePageToggle(habitId, dateStr) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const res = await fetch(`/actions/habits/${habitId}/toggle`, {
+            const res = await fetch(`{{ request.script_root }}/actions/habits/${habitId}/toggle`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({ date: dateStr })
@@ -875,7 +875,7 @@
 
         async function toggleHabit(habitId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const res = await fetch(`/actions/habits/${habitId}/toggle`, {
+            const res = await fetch(`{{ request.script_root }}/actions/habits/${habitId}/toggle`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({})
@@ -889,7 +889,7 @@
 
         async function logTinyVersion(habitId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const res = await fetch(`/actions/habits/${habitId}/tiny`, {
+            const res = await fetch(`{{ request.script_root }}/actions/habits/${habitId}/tiny`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({})
@@ -900,7 +900,7 @@
 
         async function logHabitProgress(habitId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            await fetch(`/actions/habits/${habitId}/log`, {
+            await fetch(`{{ request.script_root }}/actions/habits/${habitId}/log`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({})
@@ -910,7 +910,7 @@
 
         async function unlogHabitProgress(habitId) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            await fetch(`/actions/habits/${habitId}/unlog`, {
+            await fetch(`{{ request.script_root }}/actions/habits/${habitId}/unlog`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
                 body: JSON.stringify({})
@@ -921,7 +921,7 @@
         // Handle archive confirmation using global modal (already in base.html)
         function openEditHabitModal(data) {
             // 1. Set the form's destination URL
-            document.getElementById('edit-habit-form').action = `/actions/habits/${data.id}/edit`;
+            document.getElementById('edit-habit-form').action = `{{ request.script_root }}/actions/habits/${data.id}/edit`;
             
             // 2. Pre-fill text inputs
             document.getElementById('edit-name-input').value = data.name;

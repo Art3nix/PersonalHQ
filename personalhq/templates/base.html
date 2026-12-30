@@ -14,6 +14,17 @@
     <script src="{{ url_for('static', filename='js/lucide.min.js') }}"></script>
 
     
+    {% if config.IS_DEMO %}
+    <script>
+        // On the landing page the demo sits in a frame. Links that leave the demo have to leave the frame too.
+        if (window !== window.top) document.documentElement.classList.add('is-framed');
+        document.addEventListener('click', event => {
+            const link = event.target.closest('a[href]');
+            if (link && !link.pathname.startsWith('{{ request.script_root }}/')) link.target = '_top';
+        });
+    </script>
+    <style>html.is-framed .demo-bar { display: none; }</style>
+    {% endif %}
     {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen flex flex-col">

@@ -404,7 +404,7 @@
     }
 
     function openEditJournalModal(data) {
-        document.getElementById('edit-journal-form').action = `/actions/journals/${data.id}/edit`;
+        document.getElementById('edit-journal-form').action = `{{ request.script_root }}/actions/journals/${data.id}/edit`;
         document.getElementById('edit-journal-name').value = data.name;
         document.getElementById('edit-journal-desc').value = data.desc;
         document.getElementById('edit-journal-frequency').value = data.freq;
@@ -418,7 +418,7 @@
     }
     
     function openEditPromptModal(data) {
-        document.getElementById('edit-prompt-form').action = `/actions/journals/prompts/${data.id}/edit`;
+        document.getElementById('edit-prompt-form').action = `{{ request.script_root }}/actions/journals/prompts/${data.id}/edit`;
         document.getElementById('edit-prompt-text').value = data.text;
         
         const modal = document.getElementById('edit-prompt-modal');

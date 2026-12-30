@@ -1,0 +1,15 @@
+{# Shown inside the public demo when something is left out of it, or when a copy has ended. #}
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Kairos demo{% endblock %}
+
+{% block content %}
+<main id="content" tabindex="-1" class="flex min-h-screen flex-1 flex-col justify-center bg-brand-900 px-6 py-12 text-stone-50 lg:px-14">
+    <h1 class="text-4xl font-light tracking-tight sm:text-6xl">{{ title }}</h1>
+    <p class="mt-4 max-w-lg text-lg leading-relaxed text-stone-300">{{ text }}</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light">Start free</a>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-light">{{ 'Open a new demo' if ended else 'Back to the demo' }}</a>
+    </div>
+</main>
+{% endblock %}
