@@ -10,6 +10,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from personalhq.services.time_service import get_local_now, get_logical_today
 from personalhq.extensions import db, bcrypt, login_manager, migrate, csrf, mail, limiter
 from personalhq import models
+from personalhq.demo import configure_demo, create_demo_tables, mount_demo
 from personalhq.services.today_service import note_visit
 
 from config.development import DevelopmentConfig
@@ -23,17 +24,16 @@ CONFIG_MAP = {
     "local_testing": LocalTestingConfig
 }
 
-def create_app(config_name=None):
-    """Creates and configures the Flask application."""
+def create_app(config_name=None, is_demo=False):
+    """Creates and configures the Flask application. is_demo builds the public demo, see demo.py."""
     app = Flask(__name__)
-
-    # Trust the reverse proxy headers from Nginx
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     if config_name is None:
         config_name = os.environ.get("FLASK_CONFIG", "development")
 
     app.config.from_object(CONFIG_MAP.get(config_name, DevelopmentConfig))
+    if is_demo:
+        configure_demo(app)
 
     Compress(app)
 
@@ -44,7 +44,8 @@ def create_app(config_name=None):
     login_manager.init_app(app)
     csrf.init_app(app)
     mail.init_app(app)
-    limiter.init_app(app)
+    if not is_demo:
+        limiter.init_app(app)  # The demo has its own limits
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -101,6 +102,16 @@ def create_app(config_name=None):
     def health():
         from flask import jsonify
         return jsonify({"status": "ok"}), 200
+
+    @app.url_defaults
+    def version_static_files(endpoint, values):
+        """Adds ?v= to static links, because browsers keep those files for a year."""
+        if endpoint == 'static' and values.get('filename'):
+            try:
+                path = os.path.join(app.static_folder, values['filename'])
+                values['v'] = int(os.path.getmtime(path))
+            except OSError:
+                pass
 
     @app.context_processor
     def inject_global_template_variables():
@@ -162,5 +173,12 @@ def create_app(config_name=None):
             response.cache_control.max_age = 31536000
             response.cache_control.public = True
         return response
-    
+
+    if is_demo:
+        create_demo_tables(app)
+    else:
+        mount_demo(app, lambda: create_app(config_name, is_demo=True))
+        # Trust the reverse proxy headers from Nginx
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
     return app

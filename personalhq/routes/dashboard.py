@@ -32,11 +32,12 @@ def index():
 
     # ── HABITS ──
     habit_ids = [h.id for h in habits]
-    logs = load_logs(habit_ids, today - timedelta(days=7))
+    logs = load_logs(habit_ids, today - timedelta(days=27))
     rhythms = load_rhythms(habit_ids, today)
     habit_statuses = {h.id: get_habit_status(h, logs[h.id], today) for h in habits}
     current_counts = {h.id: current_count(h, logs[h.id], today) for h in habits}
     done_today = sum(1 for h in habits if today in logs[h.id])
+    days_shown_up = len({day for days in logs.values() for day in days if day <= today})
 
     # Forgetting to log is not the same as not doing it, so these also get "Did it yesterday"
     paused = find_paused(habits, logs, today)
@@ -106,15 +107,15 @@ def index():
         # 2. Calculate Time Left and trip the Urgency alarms
         days_left = (active_bucket.end_date - today).days
         if days_left <= 30:
-            time_left_str = f"Only {days_left} days left!"
+            time_left_str = f"{days_left} days left"
             is_urgent = True
         elif days_left <= 365:
             months_left = days_left // 30
-            time_left_str = f"Only {months_left} months left!"
+            time_left_str = f"{months_left} months left"
             is_urgent = True
         else:
             years_left = days_left // 365
-            time_left_str = f"{years_left} years remaining"
+            time_left_str = f"{years_left} years left"
             # Turn urgent if the bucket is more than 80% over, even if years are left
             is_urgent = (bucket_progress > 80)
 
@@ -202,6 +203,7 @@ def index():
         default_session_name=focus_service.DEFAULT_NAME,
         invite=invite,
         done_today=done_today,
+        days_shown_up=days_shown_up,
         yesterday=yesterday,
         can_add_yesterday=paused,
         day_size=day_size,

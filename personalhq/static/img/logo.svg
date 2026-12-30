@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 513" role="img" aria-label="Kairos">
+  <path fill="#0d211b" d="M91 34a24 24 0 0 1 24-24h120a24 24 0 0 1 24 24v445a24 24 0 0 1-24 24H115a24 24 0 0 1-24-24z"/>
+  <path fill="#2c5f4e" d="M259 174H57a24 24 0 0 0-24 24v117a24 24 0 0 0 24 24h202z"/>
+  <path fill="#1f4c3e" d="M363 257l140 139v107H399L259 359z"/>
+  <path fill="#b89a68" d="M259 153L399 10h104v103L259 359z"/>
+  <path fill="#d5bd90" d="M399 10h104v103z"/>
+  <path fill="#3d7360" d="M503 396v107H399z"/>
+</svg>

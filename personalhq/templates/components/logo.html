@@ -1,0 +1,15 @@
+{# The Kairos mark: a ribbon folded into a K. Pass on_dark=true for use on the deep green. #}
+{% macro logo_mark(size='h-7', on_dark=false) %}
+{% set c = ['#dfe4df', '#a3b5ab', '#bccac2', '#cdb58c', '#e8d9b8', '#e6ebe7'] if on_dark else ['#0d211b', '#2c5f4e', '#1f4c3e', '#b89a68', '#d5bd90', '#3d7360'] %}
+<svg viewBox="0 0 536 513" class="{{ size }} w-auto shrink-0" aria-hidden="true">
+  <path fill="{{ c[0] }}" d="M91 34a24 24 0 0 1 24-24h120a24 24 0 0 1 24 24v445a24 24 0 0 1-24 24H115a24 24 0 0 1-24-24z"/>
+  <path fill="{{ c[1] }}" d="M259 174H57a24 24 0 0 0-24 24v117a24 24 0 0 0 24 24h202z"/>
+  <path fill="{{ c[2] }}" d="M363 257l140 139v107H399L259 359z"/>
+  <path fill="{{ c[3] }}" d="M259 153L399 10h104v103L259 359z"/>
+  <path fill="{{ c[4] }}" d="M399 10h104v103z"/>
+  <path fill="{{ c[5] }}" d="M503 396v107H399z"/>
+</svg>
+{% endmacro %}
+{% macro logo(on_dark=false, size='h-7') %}
+{{ logo_mark(size, on_dark) }}<span class="sidebar-text text-xl font-bold tracking-tight">Kairos</span>
+{% endmacro %}

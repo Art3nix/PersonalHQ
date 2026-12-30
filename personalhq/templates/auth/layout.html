@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "components/logo.html" import logo %}
+
+{% block content %}
+<div class="flex min-h-screen flex-1 flex-col lg:flex-row">
+    <div class="flex shrink-0 flex-col justify-between bg-brand-900 px-6 py-5 text-stone-50 lg:w-[42%] lg:p-14">
+        <header class="self-start"><a href="{{ url_for('landing.landing') }}" class="flex min-h-[44px] items-center gap-3" aria-label="Kairos home page">{{ logo(on_dark=true) }}</a></header>
+        <div class="hidden lg:block" aria-hidden="true">
+            <span class="day-marks day-marks-tall flex">{% for _ in range(12) %}<i></i>{% endfor %}</span>
+            <p class="mt-6 max-w-sm text-4xl font-light leading-tight tracking-tight">Every day you show up stays counted.</p>
+            <p class="mt-4 max-w-sm leading-relaxed text-stone-300">The days between do not take anything away.</p>
+        </div>
+        <span class="hidden lg:block"></span>
+    </div>
+    <main id="content" tabindex="-1" class="flex flex-1 items-center justify-center px-6 py-12 lg:p-14">
+        <div class="w-full max-w-md">
+            <h1 class="text-3xl font-light tracking-tight">{% block heading %}{% endblock %}</h1>
+            <p class="mt-2 text-stone-600">{% block intro %}{% endblock %}</p>
+            <div class="mt-10">{% block form %}{% endblock %}</div>
+        </div>
+    </main>
+</div>
+{% endblock %}

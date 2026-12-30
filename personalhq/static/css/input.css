@@ -1,3 +1,84 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    @apply bg-white font-sans text-stone-900 antialiased;
+  }
+
+  /* Keyboard users always see where they are */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-amber-500;
+  }
+
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: theme('colors.stone.300') transparent; }
+
+  ::selection {
+    @apply bg-amber-200 text-stone-900;
+  }
+
+  ::placeholder { @apply text-stone-400 opacity-100; }
+
+  h1, h2, h3 { text-wrap: balance; }
+  p, dd, li { text-wrap: pretty; }
+
+  a, button, summary, label, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* One primary action per area. The rest are outlined or quiet. */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded border border-transparent px-5 py-2.5 text-center text-sm font-bold disabled:opacity-50;
+  }
+  .btn-small { @apply min-h-[40px] px-4 py-2; }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-outline { @apply border-stone-300 bg-white text-stone-900 hover:border-stone-900; }
+  .btn-quiet { @apply px-2 text-stone-500 hover:text-stone-900 hover:underline underline-offset-4; }
+
+  /* The same buttons on dark green */
+  .btn-light { @apply bg-stone-50 text-stone-900 hover:bg-white; }
+  .btn-outline-light { @apply border-brand-400 text-stone-50 hover:border-stone-50; }
+
+  .icon-btn { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-stone-500 hover:bg-stone-100 hover:text-stone-900; }
+  .icon-btn-danger { @apply hover:bg-red-50 hover:text-red-700; }
+  .icon-btn-on-dark { @apply text-white hover:bg-white/10 hover:text-white; }
+
+  /* A label someone picked: its colour as a dot, its name as plain text */
+  .tag { @apply inline-flex items-center gap-2 text-sm text-stone-500; }
+  .tag i { @apply h-2 w-2 shrink-0 rounded-full; }
+
+  .field {
+    @apply min-h-[44px] w-full rounded border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600;
+  }
+
+  .link { @apply font-bold underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900; }
+
+  .skip-link {
+    @apply fixed left-4 top-4 z-[300] rounded bg-white px-4 py-3 text-sm font-bold text-stone-900 opacity-0 pointer-events-none focus-visible:opacity-100 focus-visible:pointer-events-auto;
+  }
+
+  /* One mark per day that happened. Days that did not are simply not drawn. */
+  .day-marks { gap: 4px; }
+  .day-marks i { @apply h-4 bg-amber-500; width: 2px; }
+  .day-marks-tall { gap: 7px; }
+  .day-marks-tall i { @apply h-8; }
+
+  .figures { font-variant-numeric: tabular-nums; }
+}
+
+/* iPhones zoom in on fields with text under 16px */
+@media (max-width: 1023px) {
+  :is(input, select, textarea):is(.text-sm, .text-xs) { font-size: 1rem; }
+}

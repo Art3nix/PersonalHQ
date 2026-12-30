@@ -10,7 +10,7 @@ pip install -r requirements.txt
 ```bash
 bash scripts/download_assets.sh
 ```
-This downloads Lucide icons, Plus Jakarta Sans, JetBrains Mono, and builds the
+This downloads Lucide icons, Chart.js and SortableJS, and builds the
 Tailwind CSS bundle. Without this step the app will load but look unstyled.
 
 ### 3. Run locally

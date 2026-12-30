@@ -1,7 +1,7 @@
 {% extends "app_layout.html" %}
 {% from 'components/color_picker.html' import render_color_picker %}
 
-{% block title %}Time Buckets - Kairos{% endblock %}
+{% block title %}Time Buckets | Kairos{% endblock %}
 
 {% block extra_head %}
     <style>
@@ -23,29 +23,12 @@
         @media (max-width: 1024px) {
             
             /* 1. Add scrolling to the main container and space for the guide */
-            main.max-w-6xl {
+            .max-w-6xl {
                 height: 100% !important;
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
-                padding-bottom: calc(8rem + env(safe-area-inset-bottom)) !important;
+                padding-bottom: 2rem !important;
             }
-            
-            /* 2. Guide Box - Fixed Bottom Sheet */
-            main.max-w-6xl > div.mt-16.border {
-                position: fixed !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                margin: 0 !important;
-                border-radius: 1.5rem 1.5rem 0 0 !important;
-                background: rgba(255, 255, 255, 0.95) !important;
-                backdrop-filter: blur(12px) !important;
-                z-index: 45 !important;
-                border-top: 1px solid var(--border-soft) !important;
-                box-shadow: 0 -10px 25px -5px rgba(0,0,0,0.05) !important;
-                max-width: 100% !important;
-            }
-            #lifemap-guide-content { max-height: 50vh !important; overflow-y: auto !important; padding-bottom: 2rem !important; }
 
             /* 3. The Hover Fix: Force Edit/Delete buttons to be permanently visible */
             .group-hover\:opacity-100 {
@@ -59,9 +42,9 @@
         @media (max-width: 767px) {
             
             /* 1. Shrink massive outer padding */
-            main.max-w-6xl {
+            .max-w-6xl {
                 padding: 1.25rem !important;
-                padding-bottom: calc(8rem + env(safe-area-inset-bottom)) !important;
+                padding-bottom: 2rem !important;
             }
 
             /* 2. Stack Header and Buttons */
@@ -120,30 +103,26 @@
 
 {% block app_content %}
     {% from "components/one_line.html" import one_line %}
-    <main class="flex-1 w-full h-full overflow-y-auto custom-scrollbar max-w-6xl mx-auto px-12 py-12">
+    <div class="flex-1 w-full h-full overflow-y-auto custom-scrollbar max-w-6xl mx-auto px-12 py-12">
         
         <header class="flex justify-between items-end gap-8 mb-16 border-b border-stone-100 pb-6">
             <div class="max-w-2xl">
-                <h1 class="text-3xl font-extrabold text-stone-900 tracking-tight">Life Map</h1>
-                <p class="text-sm font-medium mt-2 leading-relaxed {% if 'urgent' in (ai_map_subtitle|string|lower) %}text-rose-600 font-bold flex items-center gap-2{% else %}text-stone-400{% endif %}">
-                    {% if 'urgent' in (ai_map_subtitle|string|lower) %}
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                    {% endif %}
-                    {{ ai_map_subtitle | default('Die With Zero: Maximize fulfillment by planning experiences for the right decades.', true) }}
-                </p>
+                <h1 class="text-3xl font-normal text-stone-900 tracking-tight sm:text-4xl">Time Buckets</h1>
+                    <p class="mt-2 text-stone-600">What you want to do in life, placed in the years it fits best.</p>
+                    {% if ai_map_subtitle and current_user.access_level >= 2 %}<p class="mt-1 text-sm text-stone-500">{{ ai_map_subtitle }}</p>{% endif %}
             </div>
             <div class="flex items-center gap-3 shrink-0">
                 {% if current_user.access_level >= 2 %}
-                    <button onclick="document.getElementById('slide-over-labels').classList.remove('translate-x-full')" class="bg-white border border-stone-200 text-stone-600 px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-stone-50 transition-all shadow-sm">
-                        Manage Labels
+                    <button onclick="document.getElementById('slide-over-labels').classList.remove('translate-x-full')" class="btn btn-outline">
+                        Labels
                     </button>
-                    <button onclick="document.getElementById('slide-over').classList.remove('translate-x-full')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200">
-                        + New Experience
+                    <button onclick="document.getElementById('slide-over').classList.remove('translate-x-full')" class="btn btn-outline">
+                        Add with details
                     </button>
                 {% else %}
-                    <a href="{{ url_for('settings.index') }}#pricing" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200 flex items-center gap-2">
+                    <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> 
-                        Upgrade to Plan Life
+                        See Pro plans
                     </a>
                 {% endif %}
             </div>
@@ -154,18 +133,18 @@
         {% endif %}
 
         {% if not current_user.date_of_birth %}
-            <div class="bg-white border border-stone-100 rounded-[2rem] p-12 text-center max-w-xl mx-auto mt-20 shadow-xl shadow-stone-200/40">
-                <div class="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-indigo-600">
+            <div class="bg-white border border-stone-100 rounded-2xl p-12 text-center max-w-xl mx-auto mt-20 ">
+                <div class="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-6 text-brand-600">
                     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.5"></path><path d="M3 10.5 12 3l9 7.5"></path><path d="M9 22v-6h6v6"></path></svg>
                 </div>
-                <h2 class="text-2xl font-extrabold text-stone-900 tracking-tight mb-2">When does your clock start?</h2>
-                <p class="text-sm font-medium text-stone-500 mb-8 leading-relaxed">To accurately map your life experiences to your age, we need to know your date of birth. This locks your timeline into place.</p>
+                <h2 class="text-2xl font-normal text-stone-900 tracking-tight mb-2">When were you born?</h2>
+                <p class="text-sm font-medium text-stone-500 mb-8 leading-relaxed">Kairos uses this to place each plan in the years of your life.</p>
                 
                 <form action="{{ url_for('time_buckets_view.set_dob') }}" method="POST" class="flex items-center gap-3 max-w-sm mx-auto">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <input type="date" name="date_of_birth" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 outline-none font-medium text-stone-600">
-                    <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200 whitespace-nowrap">
-                        Set Birthday
+                    <input type="date" name="date_of_birth" required class="flex-1 bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-brand-500 outline-none font-medium text-stone-600">
+                    <button type="submit" class="btn btn-primary whitespace-nowrap">
+                        Save
                     </button>
                 </form>
             </div>
@@ -178,25 +157,24 @@
                     {% if buckets %}
                         {% for bucket in buckets %}
                         <div class="relative pl-20">
-                            <div class="absolute left-[1.65rem] top-1.5 w-5 h-5 bg-white border-4 border-indigo-500 rounded-full shadow-sm z-10"></div>
+                            {% set is_now = bucket.start_date <= today <= bucket.end_date %}
+                            <div class="absolute left-[1.9rem] top-2.5 z-10 h-3 w-3 rounded-full ring-4 ring-white {% if is_now %}bg-brand-600{% else %}border-2 border-stone-300 bg-white{% endif %}"></div>
                             
                             <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
                                 <div class="flex-1">
-                                    <h2 class="text-2xl font-extrabold text-stone-900 tracking-tight">{{ bucket.name }}</h2>
-                                    <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest mt-1">{{ bucket.theme }}</p>
+                                    <h2 class="text-2xl font-normal text-stone-900 tracking-tight">{{ bucket.name }}{% if is_now %} <span class="ml-2 text-base text-amber-600">Now</span>{% endif %}</h2>
+                                    <p class="text-xs font-bold text-brand-500 mt-1">{{ bucket.theme }}</p>
                                     
                                     {% if bucket.ai_insight %}
                                     <div class="mt-3 pt-3 border-t border-stone-200/50 flex items-start gap-2 max-w-2xl">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 mt-0.5 shrink-0 opacity-80"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-brand-400 mt-0.5 shrink-0 opacity-80"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                                         <p class="text-xs font-semibold text-stone-600 leading-relaxed">{{ bucket.ai_insight }}</p>
                                     </div>
                                     {% endif %}
                                 </div>
 
                                 <div class="text-right flex items-center gap-3 shrink-0">
-                                    <span class="text-xs font-bold text-stone-500 bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-100">
-                                        {{ bucket.start_date.year }} — {{ bucket.end_date.year }}
-                                    </span>
+                                    <span class="figures text-stone-500">{{ bucket.start_date.year }} to {{ bucket.end_date.year }}</span>
                                     {% if current_user.access_level >= 2 %}
                                     <div class="flex items-center gap-1">
                                         {% if current_user.date_of_birth %}
@@ -210,7 +188,7 @@
                                                 data-start="{{ start_age }}" 
                                                 data-end="{{ end_age }}"
                                                 onclick="openEditBucketModal(this.dataset)"
-                                                class="text-stone-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors p-2">
+                                                class="icon-btn" aria-label="Edit">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                         </button>
                                         {% endif %}
@@ -220,7 +198,7 @@
                                                     data-form-id="delete-bucket-{{ bucket.id }}" 
                                                     data-item-name="{{ bucket.name }}"
                                                     onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" 
-                                                    class="text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors p-2 -mr-2">
+                                                    class="icon-btn icon-btn-danger" aria-label="Delete">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                             </button>
                                         </form>
@@ -229,21 +207,21 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
                                 {% if bucket.experiences %}
                                     {% for link in bucket.experiences | sort(attribute='experience.is_completed') %}
                                     {% set exp_color = link.experience.core_theme.color if link.experience.core_theme else 'stone' %}
                                     <div id="exp-card-{{ link.experience.id }}" 
-                                         class="border rounded-2xl p-5 transition-all duration-300 group 
+                                         class="border rounded-2xl p-5 transition-colors group 
                                                 {% if link.experience.is_completed %}
-                                                    border-{{ exp_color }}-300 bg-{{ exp_color }}-100/80 shadow-inner
+                                                    border-stone-200 bg-stone-50 
                                                 {% else %}
-                                                    border-{{ exp_color }}-200 bg-{{ exp_color }}-50 shadow-sm hover:bg-{{ exp_color }}-100 hover:border-{{ exp_color }}-300 hover:shadow-md
+                                                    border-stone-200 bg-white hover:border-stone-400 
                                                 {% endif %}">
                                         <div class="flex justify-between items-start gap-3">
                                             
                                             {% if current_user.access_level >= 2 %}
-                                            <button onclick="toggleExperience({{ link.experience.id }}, '{{ exp_color }}')" class="mt-0.5 shrink-0 transition-colors text-stone-300 hover:text-{{ exp_color }}-500">
+                                            <button onclick="toggleExperience({{ link.experience.id }}, '{{ exp_color }}')" class="mt-0.5 shrink-0 transition-colors text-stone-300 hover:text-{{ exp_color }}-500" aria-label="Mark as done or not done">
                                                 <svg id="icon-empty-{{ link.experience.id }}" class="w-5 h-5 {% if link.experience.is_completed %}hidden{% endif %}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>
                                                 <svg id="icon-check-{{ link.experience.id }}" class="w-5 h-5 text-{{ exp_color }}-500 {% if not link.experience.is_completed %}hidden{% endif %}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                                             </button>
@@ -255,31 +233,25 @@
                                             {% endif %}
 
                                             <div class="flex-1">
-                                                <h4 id="exp-title-{{ link.experience.id }}" class="text-base font-extrabold transition-all 
+                                                <h3 id="exp-title-{{ link.experience.id }}" class="text-lg font-normal leading-snug transition-colors 
                                                     {% if link.experience.is_completed %}
-                                                        line-through decoration-{{ exp_color }}-400 text-{{ exp_color }}-800/70
+                                                        line-through decoration-stone-400 text-stone-500
                                                     {% else %}
                                                         text-stone-900
                                                     {% endif %}">
                                                     {{ link.experience.name }}
-                                                </h4>
+                                                </h3>
                                                 
                                                 {% if link.experience.core_theme or link.experience.emotional_value %}
-                                                <div class="flex items-center gap-2 mt-1.5 mb-1.5 transition-opacity {% if link.experience.is_completed %}opacity-50{% endif %}">
+                                                <div class="flex flex-wrap items-center gap-x-4 mt-1 transition-opacity {% if link.experience.is_completed %}opacity-50{% endif %}">
                                                     {% if link.experience.core_theme %}
                                                     {% set theme_color = link.experience.core_theme.color or 'stone' %}
-                                                    <span class="text-[9px] font-bold text-{{ theme_color }}-600 bg-{{ theme_color }}-50 border border-{{ theme_color }}-200 uppercase tracking-widest px-1.5 py-0.5 rounded-md flex items-center gap-1" title="Core Theme">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>
-                                                        {{ link.experience.core_theme.name }}
-                                                    </span>
+                                                    <span class="tag" title="Core Theme"><i class="bg-{{ theme_color }}-500"></i>{{ link.experience.core_theme.name }}</span>
                                                     {% endif %}
                                                     
                                                     {% if link.experience.emotional_value %}
                                                     {% set emotion_color = link.experience.emotional_value.color or 'rose' %}
-                                                    <span class="text-[9px] font-bold text-{{ emotion_color }}-600 bg-{{ emotion_color }}-50 border border-{{ emotion_color }}-200 uppercase tracking-widest px-1.5 py-0.5 rounded-md flex items-center gap-1" title="Emotional Value">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                                                        {{ link.experience.emotional_value.name }}
-                                                    </span>
+                                                    <span class="tag" title="Emotional Value"><i class="bg-{{ emotion_color }}-500"></i>{{ link.experience.emotional_value.name }}</span>
                                                     {% endif %}
                                                 </div>
                                                 {% endif %}
@@ -289,7 +261,7 @@
                                                 {% endif %}
                                             </div>
                                             {% if current_user.access_level >= 2 %}
-                                            <div class="opacity-0 group-hover:opacity-100 transition-opacity ml-2 shrink-0">
+                                            <div class="ml-2 shrink-0">
                                                 <button type="button" 
                                                         data-id="{{ link.experience.id }}"
                                                         data-name="{{ link.experience.name }}"
@@ -298,7 +270,7 @@
                                                         data-theme-id="{{ link.experience.theme_id or '' }}"
                                                         data-emotion-id="{{ link.experience.emotional_value_id or '' }}"
                                                         onclick="openEditExpModal(this.dataset)"
-                                                        class="text-stone-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors p-2">
+                                                        class="icon-btn" aria-label="Edit">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                                 </button>
                                                 <form id="delete-exp-{{ link.experience.id }}" action="{{ url_for('time_buckets_api.delete_experience', exp_id=link.experience.id) }}" method="POST" class="inline">
@@ -307,7 +279,7 @@
                                                             data-form-id="delete-exp-{{ link.experience.id }}" 
                                                             data-item-name="{{ link.experience.name }}"
                                                             onclick="confirmDelete(this.dataset.formId, this.dataset.itemName)" 
-                                                            class="text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors p-2">
+                                                            class="icon-btn icon-btn-danger" aria-label="Delete">
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                                     </button>
                                                 </form>
@@ -316,9 +288,9 @@
                                         </div>
 
                                         {% if link.experience.ai_insight %}
-                                        <div class="mt-4 pt-3 border-t {% if link.experience.is_completed %}border-{{ exp_color }}-300/50{% else %}border-{{ exp_color }}-200/60{% endif %} flex items-start gap-2">
+                                        <div class="mt-4 pt-3 border-t {% if link.experience.is_completed %}border-stone-200{% else %}border-stone-200{% endif %} flex items-start gap-2">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-{{ exp_color }}-500 mt-[2px] shrink-0 opacity-80"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                                            <p class="text-[11px] font-semibold text-{{ exp_color }}-800 leading-relaxed">{{ link.experience.ai_insight }}</p>
+                                            <p class="text-xs font-semibold text-stone-600 leading-relaxed">{{ link.experience.ai_insight }}</p>
                                         </div>
                                         {% endif %}
                                     </div>
@@ -326,7 +298,7 @@
                                 {% else %}
                                     <div class="col-span-full bg-stone-50 border border-stone-100 border-dashed rounded-2xl p-6 text-center">
                                         <p class="text-xs font-medium text-stone-400 italic">
-                                            {{ bucket.ai_empty_state | default("No experiences plotted for this Time Bucket yet.", true) }}
+                                            {{ bucket.ai_empty_state | default("Nothing in these years yet.", true) }}
                                         </p>
                                     </div>
                                 {% endif %}
@@ -337,25 +309,19 @@
                     {% else %}
                         <div class="text-center py-12">
                             <p class="text-sm font-medium text-stone-400">
-                                {{ ai_lifemap_empty_state | default("Your life map is currently empty. Add your first time bucket below.", true) }}
+                                {{ ai_lifemap_empty_state | default("No time buckets yet.", true) }}
                             </p>
                         </div>
                     {% endif %}
 
                     {% if current_user.date_of_birth %}
                     <div class="relative pl-20 pt-4">
-                        <div class="absolute left-[1.65rem] top-1/2 -translate-y-1/2 w-5 h-5 bg-stone-50 border-4 border-stone-200 rounded-full z-10"></div>
                         
                         {% if current_user.access_level >= 2 %}
-                        <button onclick="document.getElementById('slide-over-bucket').classList.remove('translate-x-full')" class="w-full border-2 border-dashed border-stone-200 rounded-2xl p-6 hover:bg-stone-50 hover:border-stone-300 transition-colors group flex items-center justify-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-400 group-hover:text-stone-600 group-hover:bg-stone-200 transition-colors">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            </div>
-                            <span class="text-sm font-bold text-stone-500 group-hover:text-stone-700">Add a new Time Bucket</span>
-                        </button>
+                        <button type="button" onclick="document.getElementById('slide-over-bucket').classList.remove('translate-x-full')" class="btn btn-outline">Add a time bucket</button>
                         {% else %}
-                        <a href="{{ url_for('settings.index') }}#pricing" class="w-full border-2 border-dashed border-stone-200 rounded-2xl p-6 hover:bg-stone-50 transition-colors group flex items-center justify-center gap-3 text-stone-400">
-                            <span class="text-sm font-bold">Upgrade to add Time Buckets</span>
+                        <a href="{{ url_for('settings.index') }}#pricing" class="btn btn-outline">
+                            <span class="text-sm font-bold">Time Buckets are part of Pro</span>
                         </a>
                         {% endif %}
                     </div>
@@ -364,62 +330,58 @@
             </section>
         {% endif %}
 
-        <div class="mt-16 border border-stone-200 rounded-xl overflow-hidden bg-white/50 backdrop-blur-sm max-w-4xl mx-auto">
+        <div class="mt-16 border border-stone-200 rounded-xl overflow-hidden bg-white max-w-4xl mx-auto">
                 <button type="button" onclick="document.getElementById('lifemap-guide-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 hover:bg-white transition-colors text-left group">
                     <div class="flex items-center gap-3">
-                        <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
-                        </div>
                         <div>
-                            <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to optimize your lifetime</h4>
-                            <p class="text-[10px] font-medium text-stone-500 mt-0.5">The Core Philosophy</p>
+                            <h2 class="font-bold text-stone-900">How time buckets work</h2>
                         </div>
                     </div>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
 
-                <div id="lifemap-guide-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-5">
+                <div id="lifemap-guide-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-5">
                     <div class="flex items-start gap-3">
                         <span class="text-sm font-black text-rose-300 mt-0.5">1</span>
                         <div>
-                            <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">The Ultimate Deadline</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">When faced with a terminal diagnosis, wealth becomes instantly worthless. The only thing that matters is how you spent your time. You must adopt this perspective now, not when you have months left to live. The ultimate goal is to reach your final moments with absolutely zero regrets about the things you did not do.</p>
+                            <h3 class="text-xs font-extrabold text-stone-900 ">The Ultimate Deadline</h3>
+                            <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">When faced with a terminal diagnosis, wealth becomes instantly worthless. The only thing that matters is how you spent your time. You must adopt this perspective now, not when you have months left to live. The ultimate goal is to reach your final moments with absolutely zero regrets about the things you did not do.</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
                         <span class="text-sm font-black text-rose-300 mt-0.5">2</span>
                         <div>
-                            <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">Die With Zero</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Money is simply fuel for experiences. If you die with two million dollars in the bank, you traded thousands of hours of your healthy life working for paper you never used. That is a massive failure in life optimization.</p>
+                            <h3 class="text-xs font-extrabold text-stone-900 ">Die With Zero</h3>
+                            <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Money is simply fuel for experiences. If you die with two million dollars in the bank, you traded thousands of hours of your healthy life working for paper you never used. That is a massive failure in life optimization.</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
                         <span class="text-sm font-black text-rose-300 mt-0.5">3</span>
                         <div>
-                            <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">The Memory Dividend</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Experiences compound in your mind just like money compounds in the market. When you take a great trip at age 25, you get to remember it for the next 50 years. Investing heavily in experiences when you are young yields the highest lifetime return.</p>
+                            <h3 class="text-xs font-extrabold text-stone-900 ">The Memory Dividend</h3>
+                            <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Experiences compound in your mind just like money compounds in the market. When you take a great trip at age 25, you get to remember it for the next 50 years. Investing heavily in experiences when you are young yields the highest lifetime return.</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
                         <span class="text-sm font-black text-rose-300 mt-0.5">4</span>
                         <div>
-                            <h5 class="text-xs font-extrabold text-stone-900 uppercase tracking-wide">The Health Curve</h5>
-                            <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Money has the highest utility when you are healthy. Do not save hiking the Alps for when you are 70 and have bad knees. You must actively use your wealth to buy back your time and fund your experiences while your body can actually handle them.</p>
+                            <h3 class="text-xs font-extrabold text-stone-900 ">The Health Curve</h3>
+                            <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Money has the highest utility when you are healthy. Do not save hiking the Alps for when you are 70 and have bad knees. You must actively use your wealth to buy back your time and fund your experiences while your body can actually handle them.</p>
                         </div>
                     </div>
                 </div>
             </div>
-    </main>
-    <div id="slide-over" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
-        <div class="absolute inset-0 bg-stone-900/20 backdrop-blur-sm" onclick="document.getElementById('slide-over').classList.add('translate-x-full')"></div>
+    </div>
+    <div id="slide-over" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
+        <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over').classList.add('translate-x-full')"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
-                    <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Plot Experience</h2>
-                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mt-1">Die With Zero</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Plot Experience</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Die With Zero</p>
                 </div>
-                <button onclick="document.getElementById('slide-over').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors">
+                <button onclick="document.getElementById('slide-over').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -429,16 +391,16 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Experience Name</label>
-                        <input type="text" name="name" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium" placeholder="e.g., Hike Mt. Kilimanjaro">
+                        <label for="manage-name-1" class="block text-xs font-bold text-stone-900 mb-2">Experience Name</label>
+                        <input id="manage-name-1" type="text" name="name" required class="field" placeholder="e.g., Hike Mt. Kilimanjaro">
                     </div>
 
                     <details class="border border-stone-200 rounded-2xl">
                     <summary class="px-4 py-3 text-sm font-bold text-stone-600 cursor-pointer hover:text-stone-900">More options</summary>
                     <div class="px-4 pb-4 pt-2 space-y-6">
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Assign to Time Bucket</label>
-                        <select name="bucket_id" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium appearance-none cursor-pointer">
+                        <label for="manage-bucket_id-2" class="block text-xs font-bold text-stone-900 mb-2">Assign to Time Bucket</label>
+                        <select id="manage-bucket_id-2" name="bucket_id" class="field appearance-none cursor-pointer">
                             <option value="">The one you are in now</option>
                             {% for bucket in buckets %}
                                 <option value="{{ bucket.id }}">{{ bucket.name }} ({{ bucket.start_date.year }}-{{ bucket.end_date.year }})</option>
@@ -448,8 +410,8 @@
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Theme</label>
-                            <select name="theme_id" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium cursor-pointer appearance-none">
+                            <label for="manage-theme_id-3" class="block text-xs font-bold text-stone-900 mb-2">Theme</label>
+                            <select id="manage-theme_id-3" name="theme_id" class="field cursor-pointer appearance-none">
                                 <option value="">None (Unassigned)</option>
                                 {% for theme in core_themes %}
                                     <option value="{{ theme.id }}">{{ theme.name }}</option>
@@ -457,8 +419,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Emotional Value</label>
-                            <select name="emotional_value_id" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium cursor-pointer appearance-none">
+                            <label for="manage-emotional_value_id-4" class="block text-xs font-bold text-stone-900 mb-2">Emotional Value</label>
+                            <select id="manage-emotional_value_id-4" name="emotional_value_id" class="field cursor-pointer appearance-none">
                                 <option value="">None (Unassigned)</option>
                                 {% for ev in emotional_values %}
                                     <option value="{{ ev.id }}">{{ ev.name }}</option>
@@ -468,15 +430,15 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Details<span class="text-stone-400 font-normal normal-case">- Optional</span></label>
-                        <textarea name="details" rows="3" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium resize-none" placeholder="Who are you going with? What is the ideal season?"></textarea>
+                        <label for="manage-details-5" class="block text-xs font-bold text-stone-900 mb-2">Details<span class="text-stone-400 font-normal normal-case">- Optional</span></label>
+                        <textarea id="manage-details-5" name="details" rows="3" class="field resize-none" placeholder="Who are you going with? What is the ideal season?"></textarea>
                     </div>
 
                     </div>
                 </details>
 
                     <div class="pt-4">
-                        <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3.5 rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200">
+                        <button type="submit" class="btn btn-primary w-full">
                             Plot on Timeline
                         </button>
                     </div>
@@ -485,37 +447,33 @@
                 <div class="mt-4 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('experience-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                            </div>
                             <div>
-                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to maximize fulfillment</h4>
-                                <p class="text-[10px] font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to maximize fulfillment</h2>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="experience-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="experience-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">1</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Brainstorm Without Limits</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Write down everything you want to do before you die. Do not filter yourself based on money or logistics right now. Get the raw ideas into the system first. You will organize the funding later.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Brainstorm Without Limits</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Write down everything you want to do before you die. Do not filter yourself based on money or logistics right now. Get the raw ideas into the system first. You will organize the funding later.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">2</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Be Specific</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Saying you want to travel more is just a wish. Saying you want to hike the Camino de Santiago with your best friend is a plotted experience. Use the details box to write down exactly who you are going with to make it real.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Be Specific</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Saying you want to travel more is just a wish. Saying you want to hike the Camino de Santiago with your best friend is a plotted experience. Use the details box to write down exactly who you are going with to make it real.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">3</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">The Real Risk</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">If an experience feels too risky or expensive, write down the absolute worst case scenario. You will quickly realize the risk is exaggerated. The only true risk is reaching the end of your life and regretting the things you did not do. Do not let fear stop you.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">The Real Risk</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">If an experience feels too risky or expensive, write down the absolute worst case scenario. You will quickly realize the risk is exaggerated. The only true risk is reaching the end of your life and regretting the things you did not do. Do not let fear stop you.</p>
                             </div>
                         </div>
                     </div>
@@ -523,16 +481,16 @@
             </div>
         </div>
     </div>
-    <div id="slide-over-bucket" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
-        <div class="absolute inset-0 bg-stone-900/20 backdrop-blur-sm" onclick="document.getElementById('slide-over-bucket').classList.add('translate-x-full')"></div>
+    <div id="slide-over-bucket" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
+        <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over-bucket').classList.add('translate-x-full')"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
-                    <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Add Time Bucket</h2>
-                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mt-1">Die With Zero</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Add Time Bucket</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Die With Zero</p>
                 </div>
-                <button onclick="document.getElementById('slide-over-bucket').classList.add('translate-x-full')" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors">
+                <button onclick="document.getElementById('slide-over-bucket').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -542,28 +500,28 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Bucket Name</label>
-                        <input type="text" name="name" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium" placeholder="e.g., Early 30s, The College Years">
+                        <label for="manage-name-6" class="block text-xs font-bold text-stone-900 mb-2">Bucket Name</label>
+                        <input id="manage-name-6" type="text" name="name" required class="field" placeholder="e.g., Early 30s, The College Years">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Overarching Theme <span class="text-stone-400 font-normal normal-case">- Optional</span></label>
-                        <input type="text" name="theme" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium" placeholder="e.g., High Energy, Career Growth">
+                        <label for="manage-theme-7" class="block text-xs font-bold text-stone-900 mb-2">Overarching Theme <span class="text-stone-400 font-normal normal-case">- Optional</span></label>
+                        <input id="manage-theme-7" type="text" name="theme" class="field" placeholder="e.g., High Energy, Career Growth">
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Start Age</label>
-                            <input type="number" name="start_age" min="0" max="120" placeholder="e.g. 30" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 transition-all outline-none font-medium text-stone-600">
+                            <label for="manage-start_age-8" class="block text-xs font-bold text-stone-900 mb-2">Start Age</label>
+                            <input id="manage-start_age-8" type="number" name="start_age" min="0" max="120" placeholder="e.g. 30" required class="field">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">End Age</label>
-                            <input type="number" name="end_age" min="0" max="120" placeholder="e.g. 39" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 transition-all outline-none font-medium text-stone-600">
+                            <label for="manage-end_age-9" class="block text-xs font-bold text-stone-900 mb-2">End Age</label>
+                            <input id="manage-end_age-9" type="number" name="end_age" min="0" max="120" placeholder="e.g. 39" required class="field">
                         </div>
                     </div>
 
                     <div class="pt-4">
-                        <button type="submit" class="w-full bg-stone-900 text-white font-bold py-3.5 rounded-xl hover:bg-stone-800 transition-colors shadow-lg shadow-stone-200">
+                        <button type="submit" class="btn btn-primary w-full">
                             Create Bucket
                         </button>
                     </div>
@@ -572,37 +530,33 @@
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('bucket-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            </div>
                             <div>
-                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to map your timeline</h4>
-                                <p class="text-[10px] font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to map your timeline</h2>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="bucket-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="bucket-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">1</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Box Your Time</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">A traditional bucket list fails because it lacks deadlines. Estimate your life expectancy to find your true end date, then divide your remaining years into strict five or ten year buckets. This forces you to schedule your life and creates the urgency needed to act.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Box Your Time</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">A traditional bucket list fails because it lacks deadlines. Estimate your life expectancy to find your true end date, then divide your remaining years into strict five or ten year buckets. This forces you to schedule your life and creates the urgency needed to act.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">2</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Define The Theme</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Every decade of your life has a different physical and mental reality. Give this bucket a specific theme like Career Building or Peak Adventure. This helps you figure out exactly what experiences belong here.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Define The Theme</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Every decade of your life has a different physical and mental reality. Give this bucket a specific theme like Career Building or Peak Adventure. This helps you figure out exactly what experiences belong here.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">3</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">The Survival Threshold</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">This is the absolute minimum wealth required to survive. The formula is your annual cost of living multiplied by your years left to live, multiplied by 0.7. Once you cross this number, stop grinding and start funding these buckets.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">The Survival Threshold</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">This is the absolute minimum wealth required to survive. The formula is your annual cost of living multiplied by your years left to live, multiplied by 0.7. Once you cross this number, stop grinding and start funding these buckets.</p>
                             </div>
                         </div>
                     </div>
@@ -610,16 +564,16 @@
             </div>
         </div>
     </div>
-    <div id="edit-exp-modal" class="hidden fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
-        <div class="absolute inset-0 bg-stone-900/20 backdrop-blur-sm" onclick="document.getElementById('edit-exp-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-exp-modal').classList.add('hidden'), 300);"></div>
+    <div id="edit-exp-modal" class="hidden sheet fixed inset-0 z-50 translate-x-full flex justify-end">
+        <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-exp-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-exp-modal').classList.add('hidden'), 300);"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
-                    <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Edit Experience</h2>
-                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mt-1">Die With Zero</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Experience</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Die With Zero</p>
                 </div>
-                <button onclick="document.getElementById('edit-exp-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-exp-modal').classList.add('hidden'), 300);" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors">
+                <button onclick="document.getElementById('edit-exp-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-exp-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -629,13 +583,13 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Experience Name</label>
-                        <input type="text" name="name" id="edit-exp-name" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium">
+                        <label for="edit-exp-name" class="block text-xs font-bold text-stone-900 mb-2">Experience Name</label>
+                        <input type="text" name="name" id="edit-exp-name" required class="field">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Assign to Time Bucket</label>
-                        <select name="bucket_id" id="edit-exp-bucket" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium appearance-none cursor-pointer">
+                        <label for="edit-exp-bucket" class="block text-xs font-bold text-stone-900 mb-2">Assign to Time Bucket</label>
+                        <select name="bucket_id" id="edit-exp-bucket" required class="field appearance-none cursor-pointer">
                             {% for bucket in buckets %}
                                 <option value="{{ bucket.id }}">{{ bucket.name }} ({{ bucket.start_date.year }}-{{ bucket.end_date.year }})</option>
                             {% endfor %}
@@ -644,8 +598,8 @@
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Theme</label>
-                            <select name="theme_id" id="edit-exp-theme" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium cursor-pointer appearance-none">
+                            <label for="edit-exp-theme" class="block text-xs font-bold text-stone-900 mb-2">Theme</label>
+                            <select name="theme_id" id="edit-exp-theme" class="field cursor-pointer appearance-none">
                                 <option value="">None (Unassigned)</option>
                                 {% for theme in core_themes %}
                                     <option value="{{ theme.id }}">{{ theme.name }}</option>
@@ -653,8 +607,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Emotional Value</label>
-                            <select name="emotional_value_id" id="edit-exp-emotion" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium cursor-pointer appearance-none">
+                            <label for="edit-exp-emotion" class="block text-xs font-bold text-stone-900 mb-2">Emotional Value</label>
+                            <select name="emotional_value_id" id="edit-exp-emotion" class="field cursor-pointer appearance-none">
                                 <option value="">None (Unassigned)</option>
                                 {% for ev in emotional_values %}
                                     <option value="{{ ev.id }}">{{ ev.name }}</option>
@@ -664,49 +618,45 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Details</label>
-                        <textarea name="details" id="edit-exp-details" rows="3" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium resize-none"></textarea>
+                        <label for="edit-exp-details" class="block text-xs font-bold text-stone-900 mb-2">Details</label>
+                        <textarea name="details" id="edit-exp-details" rows="3" class="field resize-none"></textarea>
                     </div>
 
                     <div class="pt-4">
-                        <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3.5 rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200">Save Changes</button>
+                        <button type="submit" class="btn btn-primary w-full">Save Changes</button>
                     </div>
                 </form>
 
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('experience-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                            </div>
                             <div>
-                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to maximize fulfillment</h4>
-                                <p class="text-[10px] font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to maximize fulfillment</h2>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="experience-pedagogy-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="experience-pedagogy-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">1</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Brainstorm Without Limits</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Write down everything you want to do before you die. Do not filter yourself based on money or logistics right now. Get the raw ideas into the system first. You will organize the funding later.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Brainstorm Without Limits</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Write down everything you want to do before you die. Do not filter yourself based on money or logistics right now. Get the raw ideas into the system first. You will organize the funding later.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">2</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Be Specific</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Saying you want to travel more is just a wish. Saying you want to hike the Camino de Santiago with your best friend is a plotted experience. Use the details box to write down exactly who you are going with to make it real.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Be Specific</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Saying you want to travel more is just a wish. Saying you want to hike the Camino de Santiago with your best friend is a plotted experience. Use the details box to write down exactly who you are going with to make it real.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-amber-300 mt-0.5">3</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">The Real Risk</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">If an experience feels too risky or expensive, write down the absolute worst case scenario. You will quickly realize the risk is exaggerated. The only true risk is reaching the end of your life and regretting the things you did not do. Do not let fear stop you.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">The Real Risk</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">If an experience feels too risky or expensive, write down the absolute worst case scenario. You will quickly realize the risk is exaggerated. The only true risk is reaching the end of your life and regretting the things you did not do. Do not let fear stop you.</p>
                             </div>
                         </div>
                     </div>
@@ -715,16 +665,16 @@
         </div>
     </div>
 
-    <div id="edit-bucket-modal" class="hidden fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
-        <div class="absolute inset-0 bg-stone-900/20 backdrop-blur-sm" onclick="document.getElementById('edit-bucket-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-bucket-modal').classList.add('hidden'), 300);"></div>
+    <div id="edit-bucket-modal" class="hidden sheet fixed inset-0 z-50 translate-x-full flex justify-end">
+        <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('edit-bucket-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-bucket-modal').classList.add('hidden'), 300);"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center">
                 <div>
-                    <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Edit Time Bucket</h2>
-                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mt-1">Time Bucket</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Edit Time Bucket</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Time Bucket</p>
                 </div>
-                <button onclick="document.getElementById('edit-bucket-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-bucket-modal').classList.add('hidden'), 300);" class="p-2 bg-stone-50 text-stone-400 rounded-xl hover:bg-stone-100 transition-colors">
+                <button onclick="document.getElementById('edit-bucket-modal').classList.add('translate-x-full'); setTimeout(() => document.getElementById('edit-bucket-modal').classList.add('hidden'), 300);" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -734,65 +684,61 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Bucket Name</label>
-                        <input type="text" name="name" id="edit-bucket-name" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium">
+                        <label for="edit-bucket-name" class="block text-xs font-bold text-stone-900 mb-2">Bucket Name</label>
+                        <input type="text" name="name" id="edit-bucket-name" required class="field">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Overarching Theme</label>
-                        <input type="text" name="theme" id="edit-bucket-theme" class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all outline-none font-medium">
+                        <label for="edit-bucket-theme" class="block text-xs font-bold text-stone-900 mb-2">Overarching Theme</label>
+                        <input type="text" name="theme" id="edit-bucket-theme" class="field">
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">Start Age</label>
-                            <input type="number" name="start_age" id="edit-bucket-start" min="0" max="120" placeholder="e.g. 30" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 transition-all outline-none font-medium text-stone-600">
+                            <label for="edit-bucket-start" class="block text-xs font-bold text-stone-900 mb-2">Start Age</label>
+                            <input type="number" name="start_age" id="edit-bucket-start" min="0" max="120" placeholder="e.g. 30" required class="field">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-stone-900 uppercase tracking-wider mb-2">End Age</label>
-                            <input type="number" name="end_age" id="edit-bucket-end" min="0" max="120" placeholder="e.g. 39" required class="w-full bg-stone-50 border border-stone-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:border-indigo-500 transition-all outline-none font-medium text-stone-600">
+                            <label for="edit-bucket-end" class="block text-xs font-bold text-stone-900 mb-2">End Age</label>
+                            <input type="number" name="end_age" id="edit-bucket-end" min="0" max="120" placeholder="e.g. 39" required class="field">
                         </div>
                     </div>
 
                     <div class="pt-4">
-                        <button type="submit" class="w-full bg-stone-900 text-white font-bold py-3.5 rounded-xl hover:bg-stone-800 transition-colors shadow-lg shadow-stone-200">Save Changes</button>
+                        <button type="submit" class="btn btn-primary w-full">Save Changes</button>
                     </div>
                 </form>
 
                 <div class="mt-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('bucket-pedagogy-edit').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            </div>
                             <div>
-                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to map your timeline</h4>
-                                <p class="text-[10px] font-medium text-stone-500 mt-0.5">Die With Zero</p>
+                                <h2 class="font-bold text-stone-900">How to map your timeline</h2>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="bucket-pedagogy-edit" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="bucket-pedagogy-edit" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">1</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Box Your Time</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">A traditional bucket list fails because it lacks deadlines. Estimate your life expectancy to find your true end date, then divide your remaining years into strict five or ten year buckets. This forces you to schedule your life and creates the urgency needed to act.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Box Your Time</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">A traditional bucket list fails because it lacks deadlines. Estimate your life expectancy to find your true end date, then divide your remaining years into strict five or ten year buckets. This forces you to schedule your life and creates the urgency needed to act.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">2</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Define The Theme</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Every decade of your life has a different physical and mental reality. Give this bucket a specific theme like Career Building or Peak Adventure. This helps you figure out exactly what experiences belong here.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Define The Theme</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Every decade of your life has a different physical and mental reality. Give this bucket a specific theme like Career Building or Peak Adventure. This helps you figure out exactly what experiences belong here.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
                             <span class="text-sm font-black text-rose-300 mt-0.5">3</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">The Survival Threshold</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">This is the absolute minimum wealth required to survive. The formula is your annual cost of living multiplied by your years left to live, multiplied by 0.7. Once you cross this number, stop grinding and start funding these buckets.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">The Survival Threshold</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">This is the absolute minimum wealth required to survive. The formula is your annual cost of living multiplied by your years left to live, multiplied by 0.7. Once you cross this number, stop grinding and start funding these buckets.</p>
                             </div>
                         </div>
                     </div>
@@ -800,16 +746,16 @@
             </div>
         </div>
     </div>
-    <div id="slide-over-labels" class="fixed inset-0 z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex justify-end">
-        <div class="absolute inset-0 bg-stone-900/20 backdrop-blur-sm" onclick="document.getElementById('slide-over-labels').classList.add('translate-x-full')"></div>
+    <div id="slide-over-labels" class="sheet fixed inset-0 z-50 translate-x-full flex justify-end">
+        <div class="absolute inset-0 bg-stone-900/20 modal-backdrop" onclick="document.getElementById('slide-over-labels').classList.add('translate-x-full')"></div>
         
         <div class="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col border-l border-stone-200">
             <div class="p-8 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
                 <div>
-                    <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Manage Labels</h2>
-                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mt-1">Themes & Emotions</p>
+                    <h2 class="text-xl font-normal text-stone-900 tracking-tight">Labels</h2>
+                    <p class="text-xs font-bold text-stone-400 mt-1">Themes & Emotions</p>
                 </div>
-                <button onclick="document.getElementById('slide-over-labels').classList.add('translate-x-full')" class="p-2 bg-white border border-stone-200 text-stone-400 rounded-xl hover:bg-stone-50 transition-colors shadow-sm">
+                <button onclick="document.getElementById('slide-over-labels').classList.add('translate-x-full')" class="icon-btn" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
@@ -819,40 +765,40 @@
                 <section>
                     <div class="flex justify-between items-center mb-4 border-b border-stone-100 pb-2">
                         <h3 class="text-sm font-extrabold text-stone-900">Core Themes</h3>
-                        <button onclick="document.getElementById('add-theme-form').classList.toggle('hidden')" class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest hover:text-indigo-800 transition-colors">
+                        <button onclick="document.getElementById('add-theme-form').classList.toggle('hidden')" class="text-xs font-bold text-brand-600 hover:text-brand-800 transition-colors">
                             + Add New
                         </button>
                     </div>
                     
-                    <form id="add-theme-form" action="{{ url_for('time_buckets_api.create_theme') }}" method="POST" onsubmit="submitNewLabel(event, 'add-theme-form')" class="hidden mb-6 bg-stone-50 p-5 rounded-2xl border border-stone-100 shadow-inner">
+                    <form id="add-theme-form" action="{{ url_for('time_buckets_api.create_theme') }}" method="POST" onsubmit="submitNewLabel(event, 'add-theme-form')" class="hidden mb-6 bg-stone-50 p-5 rounded-2xl border border-stone-100 ">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                        <input type="text" name="name" required class="w-full bg-white border border-stone-200 rounded-xl py-2.5 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none mb-4 font-medium" placeholder="e.g., Adventure">
+                        <input type="text" name="name" required class="field mb-4" placeholder="e.g., Adventure">
                         <div class="mb-5 scale-90 origin-top-left -ml-1">
                             {{ render_color_picker(input_name='color', selected_color='stone', label_text='Color') }}
                         </div>
-                        <button type="submit" class="w-full bg-stone-900 text-white font-bold py-2.5 rounded-xl hover:bg-stone-800 transition-colors text-xs shadow-md">Save Theme</button>
+                        <button type="submit" class="btn btn-primary w-full">Save Theme</button>
                     </form>
 
                     <div class="space-y-2">
                         {% for theme in core_themes %}
                             {% set tc = theme.color or 'stone' %}
                             <div>
-                                <button type="button" id="row-btn-theme-{{ theme.id }}" onclick="toggleInlineEdit('theme', {{ theme.id }})" class="w-full group flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-stone-50 transition-colors border border-transparent hover:border-stone-100 focus:outline-none focus:bg-stone-50">
+                                <button type="button" id="row-btn-theme-{{ theme.id }}" onclick="toggleInlineEdit('theme', {{ theme.id }})" class="w-full group flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-stone-50 transition-colors border border-transparent hover:border-stone-100 focus:bg-stone-50">
                                     <div class="flex items-center gap-3">
-                                        <span class="label-color-dot w-3 h-3 rounded-full bg-{{ tc }}-500 shadow-sm ring-1 ring-black/5 transition-colors duration-300"></span>
+                                        <span class="label-color-dot w-3 h-3 rounded-full bg-{{ tc }}-500 ring-1 ring-black/5 transition-colors duration-300"></span>
                                         <span class="label-name text-sm font-bold text-stone-700 transition-colors duration-300">{{ theme.name }}</span>
                                     </div>
-                                    <div class="text-stone-300 group-hover:text-indigo-500 transition-colors">
+                                    <div class="text-stone-300 group-hover:text-brand-500 transition-colors">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </div>
                                 </button>
 
-                                <div id="inline-edit-theme-{{ theme.id }}" class="hidden mt-2 bg-stone-50 border border-stone-100 rounded-2xl p-4 shadow-inner">
+                                <div id="inline-edit-theme-{{ theme.id }}" class="hidden mt-2 bg-stone-50 border border-stone-100 rounded-2xl p-4 ">
                                     <form id="form-theme-{{ theme.id }}" action="{{ url_for('time_buckets_api.edit_theme', id=theme.id) }}" method="POST" onsubmit="event.preventDefault(); autoSaveLabel('theme', {{ theme.id }});" onchange="autoSaveLabel('theme', {{ theme.id }})">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <input type="text" name="name" value="{{ theme.name }}" required 
                                                onblur="autoSaveLabel('theme', {{ theme.id }})" 
-                                               class="w-full bg-white border border-stone-200 rounded-xl py-2 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all outline-none mb-4 font-medium">
+                                               class="field mb-4">
                                         
                                         <div class="mb-3 scale-90 origin-top-left -ml-1">
                                             {{ render_color_picker(input_name='color', selected_color=tc, label_text='Color') }}
@@ -861,9 +807,9 @@
                                         <div class="flex justify-between items-center pt-3 border-t border-stone-200">
                                             <div class="flex items-center gap-1.5 text-stone-400 opacity-70">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                                <span class="text-[9px] font-bold uppercase tracking-widest">Auto-saved</span>
+                                                <span class="text-xs font-bold ">Auto-saved</span>
                                             </div>
-                                            <button type="button" onclick="confirmDelete('delete-theme-{{ theme.id }}', '{{ theme.name }}')" class="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-700 transition-colors">
+                                            <button type="button" onclick="confirmDelete('delete-theme-{{ theme.id }}', '{{ theme.name }}')" class="text-xs font-bold text-red-500 hover:text-red-700 transition-colors">
                                                 Delete
                                             </button>
                                         </div>
@@ -880,40 +826,40 @@
                 <section>
                     <div class="flex justify-between items-center mb-4 border-b border-stone-100 pb-2">
                         <h3 class="text-sm font-extrabold text-stone-900">Emotional Values</h3>
-                        <button onclick="document.getElementById('add-emotion-form').classList.toggle('hidden')" class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest hover:text-indigo-800 transition-colors">
+                        <button onclick="document.getElementById('add-emotion-form').classList.toggle('hidden')" class="text-xs font-bold text-brand-600 hover:text-brand-800 transition-colors">
                             + Add New
                         </button>
                     </div>
                     
-                    <form id="add-emotion-form" action="{{ url_for('time_buckets_api.create_emotion') }}" method="POST" onsubmit="submitNewLabel(event, 'add-emotion-form')" class="hidden mb-6 bg-stone-50 p-5 rounded-2xl border border-stone-100 shadow-inner">
+                    <form id="add-emotion-form" action="{{ url_for('time_buckets_api.create_emotion') }}" method="POST" onsubmit="submitNewLabel(event, 'add-emotion-form')" class="hidden mb-6 bg-stone-50 p-5 rounded-2xl border border-stone-100 ">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                        <input type="text" name="name" required class="w-full bg-white border border-stone-200 rounded-xl py-2.5 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none mb-4 font-medium" placeholder="e.g., High Energy">
+                        <input type="text" name="name" required class="field mb-4" placeholder="e.g., High Energy">
                         <div class="mb-5 scale-90 origin-top-left -ml-1">
                             {{ render_color_picker(input_name='color', selected_color='rose', label_text='Color') }}
                         </div>
-                        <button type="submit" class="w-full bg-stone-900 text-white font-bold py-2.5 rounded-xl hover:bg-stone-800 transition-colors text-xs shadow-md">Save Emotion</button>
+                        <button type="submit" class="btn btn-primary w-full">Save Emotion</button>
                     </form>
 
                     <div class="space-y-2">
                         {% for ev in emotional_values %}
                             {% set ec = ev.color or 'rose' %}
                             <div>
-                                <button type="button" id="row-btn-emotion-{{ ev.id }}" onclick="toggleInlineEdit('emotion', {{ ev.id }})" class="w-full group flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-stone-50 transition-colors border border-transparent hover:border-stone-100 focus:outline-none focus:bg-stone-50">
+                                <button type="button" id="row-btn-emotion-{{ ev.id }}" onclick="toggleInlineEdit('emotion', {{ ev.id }})" class="w-full group flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-stone-50 transition-colors border border-transparent hover:border-stone-100 focus:bg-stone-50">
                                     <div class="flex items-center gap-3">
-                                        <span class="label-color-dot w-3 h-3 rounded-full bg-{{ ec }}-500 shadow-sm ring-1 ring-black/5 transition-colors duration-300"></span>
+                                        <span class="label-color-dot w-3 h-3 rounded-full bg-{{ ec }}-500 ring-1 ring-black/5 transition-colors duration-300"></span>
                                         <span class="label-name text-sm font-bold text-stone-700 transition-colors duration-300">{{ ev.name }}</span>
                                     </div>
-                                    <div class="text-stone-300 group-hover:text-indigo-500 transition-colors">
+                                    <div class="text-stone-300 group-hover:text-brand-500 transition-colors">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                     </div>
                                 </button>
 
-                                <div id="inline-edit-emotion-{{ ev.id }}" class="hidden mt-2 bg-stone-50 border border-stone-100 rounded-2xl p-4 shadow-inner">
+                                <div id="inline-edit-emotion-{{ ev.id }}" class="hidden mt-2 bg-stone-50 border border-stone-100 rounded-2xl p-4 ">
                                     <form id="form-emotion-{{ ev.id }}" action="{{ url_for('time_buckets_api.edit_emotion', id=ev.id) }}" method="POST" onsubmit="event.preventDefault(); autoSaveLabel('emotion', {{ ev.id }});" onchange="autoSaveLabel('emotion', {{ ev.id }})">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <input type="text" name="name" value="{{ ev.name }}" required 
                                                onblur="autoSaveLabel('emotion', {{ ev.id }})" 
-                                               class="w-full bg-white border border-stone-200 rounded-xl py-2 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all outline-none mb-4 font-medium">
+                                               class="field mb-4">
                                         
                                         <div class="mb-3 scale-90 origin-top-left -ml-1">
                                             {{ render_color_picker(input_name='color', selected_color=ec, label_text='Color') }}
@@ -922,9 +868,9 @@
                                         <div class="flex justify-between items-center pt-3 border-t border-stone-200">
                                             <div class="flex items-center gap-1.5 text-stone-400 opacity-70">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                                <span class="text-[9px] font-bold uppercase tracking-widest">Auto-saved</span>
+                                                <span class="text-xs font-bold ">Auto-saved</span>
                                             </div>
-                                            <button type="button" onclick="confirmDelete('delete-emotion-{{ ev.id }}', '{{ ev.name }}')" class="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-700 transition-colors">
+                                            <button type="button" onclick="confirmDelete('delete-emotion-{{ ev.id }}', '{{ ev.name }}')" class="text-xs font-bold text-red-500 hover:text-red-700 transition-colors">
                                                 Delete
                                             </button>
                                         </div>
@@ -941,30 +887,26 @@
                 <div class="mt-8 border border-stone-200 rounded-xl overflow-hidden bg-white">
                     <button type="button" onclick="document.getElementById('labels-pedagogy-content').classList.toggle('hidden'); this.querySelector('svg.chevron').classList.toggle('rotate-180');" class="w-full flex items-center justify-between p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left group">
                         <div class="flex items-center gap-3">
-                            <div class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                            </div>
                             <div>
-                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-widest">How to tag experiences</h4>
-                                <p class="text-[10px] font-medium text-stone-500 mt-0.5">The Labeling System</p>
+                                <h2 class="font-bold text-stone-900">How to tag experiences</h2>
                             </div>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-300"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron text-stone-400 transition-transform duration-200 ease-out"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     
-                    <div id="labels-pedagogy-content" class="hidden p-5 border-t border-stone-100 bg-white space-y-4">
+                    <div id="labels-pedagogy-content" class="reveal hidden p-5 border-t border-stone-100 bg-white space-y-4">
                         <div class="flex items-start gap-3">
-                            <span class="text-sm font-black text-indigo-300 mt-0.5">1</span>
+                            <span class="text-sm font-black text-brand-300 mt-0.5">1</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Core Themes</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Themes define the primary nature of an individual experience. Whether it is a high physical adventure, a career milestone, or a family gathering, tagging your experiences allows you to see exactly what kind of life you are building. It ensures your timeline has a healthy balance of different pursuits.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Core Themes</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Themes define the primary nature of an individual experience. Whether it is a high physical adventure, a career milestone, or a family gathering, tagging your experiences allows you to see exactly what kind of life you are building. It ensures your timeline has a healthy balance of different pursuits.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-3">
-                            <span class="text-sm font-black text-indigo-300 mt-0.5">2</span>
+                            <span class="text-sm font-black text-brand-300 mt-0.5">2</span>
                             <div>
-                                <h5 class="text-[10px] font-extrabold text-stone-900 uppercase tracking-wide">Emotional Values</h5>
-                                <p class="text-[11px] font-medium text-stone-500 leading-relaxed mt-1">Experiences pay compound interest in the form of memories. You must know what kind of dividend you are getting. Tagging the emotion prevents you from building a timeline full of stressful grinds with absolutely zero connection.</p>
+                                <h3 class="text-xs font-extrabold text-stone-900 ">Emotional Values</h3>
+                                <p class="text-xs font-medium text-stone-500 leading-relaxed mt-1">Experiences pay compound interest in the form of memories. You must know what kind of dividend you are getting. Tagging the emotion prevents you from building a timeline full of stressful grinds with absolutely zero connection.</p>
                             </div>
                         </div>
                     </div>
@@ -981,7 +923,7 @@
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             
             try {
-                const response = await fetch(`/actions/life/experiences/${expId}/toggle`, {
+                const response = await fetch(`{{ request.script_root }}/actions/life/experiences/${expId}/toggle`, {
                     method: 'POST',
                     headers: { 'X-CSRFToken': csrfToken }
                 });
@@ -997,14 +939,14 @@
 
                     if (data.is_completed) {
                         // Mark as done: Pressed in, deeper color, inner shadow
-                        card.className = `border rounded-2xl p-5 transition-all duration-300 group border-${color}-300 bg-${color}-100/80 shadow-inner`;
-                        title.className = `text-sm font-bold transition-all line-through decoration-${color}-400 text-${color}-800/70`;
+                        card.className = `border rounded-2xl p-5 transition-colors group border-stone-200 bg-stone-50 `;
+                        title.className = `text-lg font-normal leading-snug transition-colors line-through decoration-stone-400 text-stone-500`;
                         iconEmpty.classList.add('hidden');
                         iconCheck.classList.remove('hidden');
                     } else {
                         // Mark as un-done: The soft pastel background you liked
-                        card.className = `border rounded-2xl p-5 transition-all duration-300 group border-${color}-200 bg-${color}-50 shadow-sm hover:bg-${color}-100 hover:border-${color}-300 hover:shadow-md`;
-                        title.className = `text-sm font-bold transition-all text-stone-800`;
+                        card.className = `border rounded-2xl p-5 transition-colors group border-stone-200 bg-white hover:border-stone-400 `;
+                        title.className = `text-lg font-normal leading-snug transition-colors text-stone-900`;
                         iconCheck.classList.add('hidden');
                         iconEmpty.classList.remove('hidden');
                     }
@@ -1015,7 +957,7 @@
         }
 
         function openEditBucketModal(data) {
-            document.getElementById('edit-bucket-form').action = `/actions/life/buckets/${data.id}/edit`;
+            document.getElementById('edit-bucket-form').action = `{{ request.script_root }}/actions/life/buckets/${data.id}/edit`;
             
             document.getElementById('edit-bucket-name').value = data.name;
             document.getElementById('edit-bucket-theme').value = data.theme;
@@ -1030,7 +972,7 @@
         }
 
         function openEditExpModal(data) {
-            document.getElementById('edit-exp-form').action = `/actions/life/experiences/${data.id}/edit`;
+            document.getElementById('edit-exp-form').action = `{{ request.script_root }}/actions/life/experiences/${data.id}/edit`;
             
             document.getElementById('edit-exp-name').value = data.name;
             document.getElementById('edit-exp-details').value = data.details;
@@ -1114,7 +1056,7 @@
                         const nameSpan = rowButton.querySelector('.label-name');
                         const colorDot = rowButton.querySelector('.label-color-dot');
                         if (nameSpan) nameSpan.innerText = newName;
-                        if (colorDot) colorDot.className = `label-color-dot w-3 h-3 rounded-full shadow-sm ring-1 ring-black/5 bg-${newColor}-500 transition-colors duration-300`;
+                        if (colorDot) colorDot.className = `label-color-dot w-3 h-3 rounded-full ring-1 ring-black/5 bg-${newColor}-500 transition-colors duration-300`;
                     }
 
                     // 2. Update the background map colors

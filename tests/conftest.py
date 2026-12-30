@@ -6,7 +6,8 @@ The tables are dropped after every test, so only point it at an empty database.
 import os
 import tempfile
 
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{tempfile.mkdtemp()}/test.db"
+tempfile.tempdir = tempfile.mkdtemp()  # The demo keeps its own database file there
+DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{tempfile.tempdir}/test.db"
 os.environ.update(
     SECRET_KEY="test", ENCRYPTION_KEY="0" * 32, FLASK_CONFIG="local_testing",
     DATABASE_URL=DATABASE_URL, LOCAL_TEST_DATABASE_URL=DATABASE_URL,

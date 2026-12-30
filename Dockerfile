@@ -11,13 +11,12 @@ COPY package.json ./
 RUN npm install
 
 # 3. Create static directories
-RUN mkdir -p personalhq/static/js personalhq/static/fonts
+RUN mkdir -p personalhq/static/js
 
 # 4. Download missing assets manually so we don't get 404s!
 RUN curl -fsSL "https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js" -o personalhq/static/js/lucide.min.js
 RUN curl -fsSL "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" -o personalhq/static/js/chart.min.js
 RUN curl -fsSL "https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" -o personalhq/static/js/sortable.min.js
-RUN curl -fsSL "https://fonts.gstatic.com/s/plusjakartasans/v8/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2" -o personalhq/static/fonts/PlusJakartaSans-VariableFont_wght.woff2
 
 # 5. Copy the rest of your UI files
 COPY tailwind.config.js ./
@@ -45,6 +44,5 @@ COPY --from=builder /build/personalhq/static/css/tailwind.css personalhq/static/
 COPY --from=builder /build/personalhq/static/js/lucide.min.js personalhq/static/js/lucide.min.js
 COPY --from=builder /build/personalhq/static/js/chart.min.js personalhq/static/js/chart.min.js
 COPY --from=builder /build/personalhq/static/js/sortable.min.js personalhq/static/js/sortable.min.js
-COPY --from=builder /build/personalhq/static/fonts personalhq/static/fonts
 
 EXPOSE 8000
